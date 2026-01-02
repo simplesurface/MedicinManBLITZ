@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HCP Upload Diagnostic Tool</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        .container {
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            max-width: 900px;
+            width: 100%;
+            padding: 40px;
+        }
+        h1 {
+            font-size: 28px;
+            color: #2c2c2c;
+            margin-bottom: 10px;
+        }
+        .subtitle {
+            color: #666;
+            margin-bottom: 30px;
+        }
+        .upload-zone {
+            border: 3px dashed #d1d5db;
+            border-radius: 12px;
+            padding: 40px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-bottom: 30px;
+        }
+        .upload-zone:hover {
+            border-color: #6fa8dc;
+            background: #f0f7ff;
+        }
+        .upload-zone.active {
+            border-color: #6fa8dc;
+            background: #e3f2fd;
+        }
+        input[type="file"] {
+            display: none;
+        }
+        .btn {
+            padding: 12px 24px;
+            border-radius: 8px;
+            border: none;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .btn-primary {
+            background: #6fa8dc;
+            color: white;
+        }
+        .btn-primary:hover {
+            background: #5a92c7;
+        }
+        .status-box {
+            margin-top: 20px;
+            padding: 16px;
+            border-radius: 8px;
+            display: none;
+        }
+        .status-box.show {
+            display: block;
+        }
+        .status-box.info {
+            background: #e3f2fd;
+            color: #1565c0;
+            border: 1px solid #90caf9;
+        }
+        .status-box.success {
+            background: #e8f5e9;
+            color: #2e7d32;
+            border: 1px solid #81c784;
+        }
+        .status-box.error {
+            background: #ffebee;
+            color: #c62828;
+            border: 1px solid #e57373;
+        }
+        .status-box.warning {
+            background: #fff3e0;
+            color: #ef6c00;
+            border: 1px solid #ffb74d;
+        }
+        pre {
+            background: #f5f5f5;
+            padding: 16px;
+            border-radius: 8px;
+            overflow-x: auto;
+            font-size: 13px;
+            margin-top: 12px;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 16px;
+            margin: 20px 0;
+        }
+        .stat-card {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 8px;
+            text-align: center;
+        }
+        .stat-value {
+            font-size: 32px;
+            font-weight: 700;
+            color: #2c2c2c;
+        }
+        .stat-label {
+            font-size: 12px;
+            color: #666;
+            text-transform: uppercase;
+            margin-top: 8px;
+        }
+        .spinner {
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #6fa8dc;
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            animation: spin 1s linear infinite;
+            display: inline-block;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        .field-check {
+            margin: 8px 0;
+            padding: 8px;
+            background: #f8f9fa;
+            border-radius: 4px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .field-check.valid { background: #e8f5e9; }
+        .field-check.missing { background: #ffebee; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔍 HCP Upload Diagnostic Tool</h1>
+        <p class="subtitle">Test and debug HCP data uploads before sending to the database</p>
+
+        <div class="upload-zone" id="uploadZone">
+            <svg width="64" height="64" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path>
+            </svg>
+            <h3 style="margin-top: 16px; color: #2c2c2c;">Drop your JSON file here or click to browse</h3>
+            <p style="color: #999; margin-top: 8px;">Supports: .json, .txt files with JSON content</p>
+            <input type="file" id="fileInput" accept=".json,.txt">
+        </div>
+
+        <div id="statusBox" class="status-box"></div>
+
+        <div id="resultsSection" style="display: none;">
+            <h2 style="margin-top: 30px; margin-bottom: 16px;">📊 Analysis Results</h2>
+            <div id="statsGrid" class="stats"></div>
+            <div id="detailsBox"></div>
+        </div>
+    </div>
+
+    <script src="js/hcp-data-processor.js"></script>
+    <script>
+        const uploadZone = document.getElementById('uploadZone');
+        const fileInput = document.getElementById('fileInput');
+        const statusBox = document.getElementById('statusBox');
+        const resultsSection = document.getElementById('resultsSection');
+        const statsGrid = document.getElementById('statsGrid');
+        const detailsBox = document.getElementById('detailsBox');
+
+        // Required fields per schema (excluding system-managed fields: id, created_at, updated_at)
+        const REQUIRED_FIELDS = [
+            'therapy_area', 'hospital_clinic_name', 'latitude', 'longitude',
+            'full_address', 'hospital_type', 'hcp_count', 'website', 'city_state',
+            'city', 'state', 'phone_numbers', 'email', 'therapy_area_key',
+            'therapy_areas'
+        ];
+        
+        // System-managed fields (automatically added by API)
+        const SYSTEM_FIELDS = ['id', 'created_at', 'updated_at', 'gs_project_id', 'gs_table_name'];
+
+        uploadZone.addEventListener('click', () => fileInput.click());
+        uploadZone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadZone.classList.add('active');
+        });
+        uploadZone.addEventListener('dragleave', () => {
+            uploadZone.classList.remove('active');
+        });
+        uploadZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadZone.classList.remove('active');
+            const files = e.dataTransfer.files;
+            if (files.length > 0) {
+                handleFile(files[0]);
+            }
+        });
+
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files.length > 0) {
+                handleFile(e.target.files[0]);
+            }
+        });
+
+        async function handleFile(file) {
+            showStatus('info', `<span class="spinner"></span> Reading file: ${file.name}...`);
+            resultsSection.style.display = 'none';
+
+            try {
+                // Read file
+                const text = await file.text();
+                showStatus('info', `<span class="spinner"></span> Parsing JSON data...`);
+                
+                const jsonData = JSON.parse(text);
+                
+                if (!Array.isArray(jsonData)) {
+                    throw new Error('JSON file must contain an array of records');
+                }
+
+                showStatus('info', `<span class="spinner"></span> Processing ${jsonData.length} records...`);
+                
+                // Process data using HCPDataProcessor
+                const result = await HCPDataProcessor.processHCPData(jsonData, null, []);
+                
+                // Analyze results
+                analyzeResults(file, jsonData, result);
+                
+            } catch (error) {
+                showStatus('error', `❌ Error: ${error.message}`);
+                console.error('Error:', error);
+            }
+        }
+
+        function analyzeResults(file, originalData, result) {
+            resultsSection.style.display = 'block';
+
+            // Show stats
+            statsGrid.innerHTML = `
+                <div class="stat-card">
+                    <div class="stat-value">${originalData.length}</div>
+                    <div class="stat-label">Input Records</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value">${result.records?.length || 0}</div>
+                    <div class="stat-label">Processed Records</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value">${result.errors?.length || 0}</div>
+                    <div class="stat-label">Errors</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value">${result.warnings?.length || 0}</div>
+                    <div class="stat-label">Warnings</div>
+                </div>
+            `;
+
+            // Check field compliance
+            let detailsHTML = '';
+
+            if (result.records && result.records.length > 0) {
+                const sampleRecord = result.records[0];
+                const sampleFields = Object.keys(sampleRecord);
+                const missingFields = REQUIRED_FIELDS.filter(f => !sampleFields.includes(f));
+                const extraFields = sampleFields.filter(f => !REQUIRED_FIELDS.includes(f));
+
+                detailsHTML += '<h3 style="margin-top: 20px;">🔍 Schema Validation</h3>';
+                
+                if (missingFields.length === 0) {
+                    detailsHTML += '<div class="status-box success show">✅ All required fields present!</div>';
+                } else {
+                    detailsHTML += '<div class="status-box error show">❌ Missing required fields!</div>';
+                    detailsHTML += '<div style="margin-top: 12px;"><strong>Missing Fields:</strong></div>';
+                    missingFields.forEach(field => {
+                        detailsHTML += `<div class="field-check missing">❌ ${field}</div>`;
+                    });
+                }
+
+                if (extraFields.length > 0) {
+                    detailsHTML += '<div style="margin-top: 12px;"><strong>Extra Fields (will be ignored):</strong></div>';
+                    extraFields.forEach(field => {
+                        detailsHTML += `<div class="field-check" style="background: #fff3e0;">⚠️ ${field}</div>`;
+                    });
+                }
+
+                // Show sample record
+                detailsHTML += '<h3 style="margin-top: 20px;">📄 Sample Processed Record</h3>';
+                detailsHTML += '<pre>' + JSON.stringify(sampleRecord, null, 2) + '</pre>';
+            }
+
+            if (result.errors && result.errors.length > 0) {
+                detailsHTML += '<h3 style="margin-top: 20px;">❌ Errors</h3>';
+                detailsHTML += '<pre>' + result.errors.join('\n') + '</pre>';
+            }
+
+            if (result.warnings && result.warnings.length > 0) {
+                detailsHTML += '<h3 style="margin-top: 20px;">⚠️ Warnings</h3>';
+                detailsHTML += '<pre>' + result.warnings.join('\n') + '</pre>';
+            }
+
+            if (result.summary) {
+                detailsHTML += '<h3 style="margin-top: 20px;">📊 Data Summary</h3>';
+                detailsHTML += '<pre>' + JSON.stringify(result.summary, null, 2) + '</pre>';
+            }
+
+            detailsBox.innerHTML = detailsHTML;
+
+            if (result.success) {
+                showStatus('success', `✅ Data processing successful! ${result.records.length} records ready for upload.`);
+            } else {
+                showStatus('error', `❌ Processing failed: ${result.error}`);
+            }
+        }
+
+        function showStatus(type, message) {
+            statusBox.className = `status-box ${type} show`;
+            statusBox.innerHTML = message;
+        }
+    </script>
+</body>
+</html>

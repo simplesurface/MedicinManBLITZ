@@ -1,0 +1,57 @@
+[
+  {
+    "Therapy Area": "Cardiac/Cardiology",
+    "Topic": "Field Force Coverage",
+    "HCP Tier": "Tier 1 - KOLs",
+    "Description": "Top opinion leaders, institutional heads",
+    "HCP Count": "150-200",
+    "Coverage Priority": "100%",
+    "Call Frequency": "Weekly",
+    "Channel Mix": "MSL + KAM",
+    "Revenue Contribution": "High influence"
+  },
+  {
+    "Therapy Area": "Cardiac/Cardiology",
+    "Topic": "Field Force Coverage",
+    "HCP Tier": "Tier 2 - High Volume Specialists",
+    "Description": "High-prescribing cardiologists",
+    "HCP Count": "2000-2500",
+    "Coverage Priority": "95%+",
+    "Call Frequency": "Bi-weekly",
+    "Channel Mix": "KAM + MR",
+    "Revenue Contribution": "40-50%"
+  },
+  {
+    "Therapy Area": "Cardiac/Cardiology",
+    "Topic": "Field Force Coverage",
+    "HCP Tier": "Tier 3 - Community Specialists",
+    "Description": "Community cardiologists, diabetologists",
+    "HCP Count": "8000-10000",
+    "Coverage Priority": "80%+",
+    "Call Frequency": "Monthly",
+    "Channel Mix": "MR + Digital",
+    "Revenue Contribution": "30-35%"
+  },
+  {
+    "Therapy Area": "Cardiac/Cardiology",
+    "Topic": "Field Force Coverage",
+    "HCP Tier": "Tier 4 - High-Prescribing PCPs",
+    "Description": "Primary care physicians (high Rx)",
+    "HCP Count": "40000-50000",
+    "Coverage Priority": "60%+",
+    "Call Frequency": "Quarterly",
+    "Channel Mix": "MR + Digital",
+    "Revenue Contribution": "15-20%"
+  },
+  {
+    "Therapy Area": "Cardiac/Cardiology",
+    "Topic": "Field Force Coverage",
+    "HCP Tier": "Tier 5 - General Physicians",
+    "Description": "General practitioners",
+    "HCP Count": "200000+",
+    "Coverage Priority": "30%+",
+    "Call Frequency": "Digital only",
+    "Channel Mix": "Digital",
+    "Revenue Contribution": "5-10%"
+  }
+]

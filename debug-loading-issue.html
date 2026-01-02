@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Debug Loading Issue</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .test {
+            background: white;
+            padding: 20px;
+            margin: 10px 0;
+            border-radius: 5px;
+            border-left: 4px solid #ddd;
+        }
+        .test.loading {
+            border-left-color: #ffa500;
+        }
+        .test.success {
+            border-left-color: #28a745;
+        }
+        .test.error {
+            border-left-color: #dc3545;
+        }
+        .result {
+            margin-top: 10px;
+            font-family: monospace;
+            background: #f8f9fa;
+            padding: 10px;
+            border-radius: 3px;
+        }
+    </style>
+</head>
+<body>
+    <h1>Dashboard Loading Debug</h1>
+    <p>Testing each step of the dashboard initialization...</p>
+
+    <div id="test-auth" class="test loading">
+        <h3>1. Authentication Check</h3>
+        <div class="result">Testing...</div>
+    </div>
+
+    <div id="test-therapy-areas" class="test loading">
+        <h3>2. Load Therapy Areas</h3>
+        <div class="result">Waiting...</div>
+    </div>
+
+    <div id="test-market-data" class="test loading">
+        <h3>3. Load Market Data</h3>
+        <div class="result">Waiting...</div>
+    </div>
+
+    <div id="test-charts" class="test loading">
+        <h3>4. Initialize Charts</h3>
+        <div class="result">Waiting...</div>
+    </div>
+
+    <div id="test-reports" class="test loading">
+        <h3>5. Load Reports</h3>
+        <div class="result">Waiting...</div>
+    </div>
+
+    <script src="js/auth.js"></script>
+    <script>
+        async function runTests() {
+            const updateTest = (id, status, message) => {
+                const test = document.getElementById(id);
+                test.className = `test ${status}`;
+                test.querySelector('.result').textContent = message;
+            };
+
+            // Test 1: Authentication
+            try {
+                const session = sessionStorage.getItem('user_session');
+                if (session) {
+                    const user = JSON.parse(session);
+                    updateTest('test-auth', 'success', `✓ Authenticated as ${user.username} (${user.role})`);
+                } else {
+                    updateTest('test-auth', 'error', '✗ No session found');
+                    return;
+                }
+            } catch (error) {
+                updateTest('test-auth', 'error', `✗ Error: ${error.message}`);
+                return;
+            }
+
+            // Test 2: Load Therapy Areas
+            try {
+                updateTest('test-therapy-areas', 'loading', 'Fetching therapy_areas table...');
+                const response = await fetch('tables/therapy_areas?limit=100');
+                if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                const data = await response.json();
+                updateTest('test-therapy-areas', 'success', 
+                    `✓ Loaded ${data.data ? data.data.length : 0} therapy areas`);
+            } catch (error) {
+                updateTest('test-therapy-areas', 'error', `✗ Error: ${error.message}`);
+            }
+
+            // Test 3: Load Market Data
+            try {
+                updateTest('test-market-data', 'loading', 'Fetching market_subsegments for Cardiac/Cardiology...');
+                const response = await fetch('tables/market_subsegments?limit=1000');
+                if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                const data = await response.json();
+                const filtered = (data.data || []).filter(item => item.therapy_area === 'Cardiac/Cardiology');
+                updateTest('test-market-data', 'success', 
+                    `✓ Loaded ${filtered.length} market records`);
+            } catch (error) {
+                updateTest('test-market-data', 'error', `✗ Error: ${error.message}`);
+            }
+
+            // Test 4: Charts (check if Chart.js is loaded)
+            try {
+                updateTest('test-charts', 'loading', 'Checking Chart.js availability...');
+                if (typeof Chart !== 'undefined') {
+                    updateTest('test-charts', 'success', `✓ Chart.js ${Chart.version} is loaded`);
+                } else {
+                    updateTest('test-charts', 'error', '✗ Chart.js not loaded');
+                }
+            } catch (error) {
+                updateTest('test-charts', 'error', `✗ Error: ${error.message}`);
+            }
+
+            // Test 5: Load Reports
+            try {
+                updateTest('test-reports', 'loading', 'Fetching reports table...');
+                const response = await fetch('tables/reports?limit=100&sort=display_order');
+                if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                const data = await response.json();
+                updateTest('test-reports', 'success', 
+                    `✓ Loaded ${data.data ? data.data.length : 0} reports`);
+            } catch (error) {
+                updateTest('test-reports', 'error', `✗ Error: ${error.message}`);
+            }
+        }
+
+        // Run tests after page loads
+        window.addEventListener('load', () => {
+            setTimeout(runTests, 100);
+        });
+    </script>
+</body>
+</html>

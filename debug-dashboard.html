@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Debug Dashboard Data</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            max-width: 1200px;
+            margin: 50px auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #2c5aa0;
+            margin-bottom: 10px;
+        }
+        .btn {
+            background: #2c5aa0;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 500;
+            margin: 10px 10px 10px 0;
+        }
+        .btn:hover {
+            background: #234a87;
+        }
+        .section {
+            background: #f9f9f9;
+            padding: 20px;
+            border-radius: 6px;
+            margin: 20px 0;
+        }
+        .section h2 {
+            margin-top: 0;
+            color: #333;
+            border-bottom: 2px solid #2c5aa0;
+            padding-bottom: 10px;
+        }
+        .stat {
+            display: inline-block;
+            margin: 10px 20px 10px 0;
+            padding: 15px 20px;
+            background: white;
+            border-radius: 6px;
+            border-left: 4px solid #2c5aa0;
+        }
+        .stat-label {
+            font-size: 12px;
+            color: #666;
+            text-transform: uppercase;
+        }
+        .stat-value {
+            font-size: 24px;
+            font-weight: bold;
+            color: #2c5aa0;
+        }
+        pre {
+            background: #1e1e1e;
+            color: #d4d4d4;
+            padding: 15px;
+            border-radius: 6px;
+            overflow-x: auto;
+            font-size: 13px;
+        }
+        .success { color: #4caf50; }
+        .error { color: #f44336; }
+        .warning { color: #ff9800; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔍 Dashboard Data Debugger</h1>
+        <p>This tool checks what data is available in the database.</p>
+
+        <div>
+            <button class="btn" onclick="checkAllData()">Check All Data</button>
+            <button class="btn" onclick="importData()">Import Cardiac Data Now</button>
+            <button class="btn" onclick="location.href='dashboard.html'">Go to Dashboard</button>
+        </div>
+
+        <div id="results"></div>
+    </div>
+
+    <script>
+        async function checkAllData() {
+            const resultsDiv = document.getElementById('results');
+            resultsDiv.innerHTML = '<h2>Checking database...</h2>';
+
+            let html = '';
+
+            try {
+                // Check therapy areas
+                html += '<div class="section"><h2>1. Therapy Areas</h2>';
+                const therapyResponse = await fetch('tables/therapy_areas?limit=100');
+                const therapyData = await therapyResponse.json();
+                const therapyAreas = therapyData.data || [];
+                
+                html += `<div class="stat">
+                    <div class="stat-label">Total Therapy Areas</div>
+                    <div class="stat-value">${therapyAreas.length}</div>
+                </div>`;
+                
+                const cardiac = therapyAreas.find(ta => ta.therapy_name === 'Cardiac/Cardiology');
+                if (cardiac) {
+                    html += `<p class="success">✓ Cardiac/Cardiology found (ID: ${cardiac.id})</p>`;
+                } else {
+                    html += `<p class="error">✗ Cardiac/Cardiology NOT found!</p>`;
+                }
+                html += '</div>';
+
+                // Check market subsegments
+                html += '<div class="section"><h2>2. Market Subsegments (Market Size Data)</h2>';
+                const subsegmentsResponse = await fetch('tables/market_subsegments?limit=1000&search=Cardiac');
+                const subsegmentsData = await subsegmentsResponse.json();
+                const subsegments = subsegmentsData.data || [];
+                
+                const quarterly = subsegments.filter(s => s.period_type === 'Quarter');
+                const yearly = subsegments.filter(s => s.period_type === 'Year');
+                
+                html += `<div class="stat">
+                    <div class="stat-label">Quarterly Records</div>
+                    <div class="stat-value">${quarterly.length}</div>
+                </div>`;
+                html += `<div class="stat">
+                    <div class="stat-label">Yearly Records</div>
+                    <div class="stat-value">${yearly.length}</div>
+                </div>`;
+                html += `<div class="stat">
+                    <div class="stat-label">Total Records</div>
+                    <div class="stat-value">${subsegments.length}</div>
+                </div>`;
+                
+                if (subsegments.length === 0) {
+                    html += '<p class="error">✗ NO DATA FOUND! You need to import the data.</p>';
+                    html += '<button class="btn" onclick="importData()">Import Data Now</button>';
+                } else {
+                    html += '<p class="success">✓ Data found</p>';
+                    const segments = [...new Set(subsegments.map(s => s.subsegment))];
+                    html += `<p>Segments: ${segments.join(', ')}</p>`;
+                    
+                    const periods = [...new Set(quarterly.map(s => s.period))].sort();
+                    html += `<p>Period Range: ${periods[0]} to ${periods[periods.length - 1]}</p>`;
+                }
+                html += '</div>';
+
+                // Check market shares
+                html += '<div class="section"><h2>3. Market Shares</h2>';
+                const sharesResponse = await fetch('tables/market_shares?limit=1000&search=Cardiac');
+                const sharesData = await sharesResponse.json();
+                const shares = sharesData.data || [];
+                
+                html += `<div class="stat">
+                    <div class="stat-label">Total Share Records</div>
+                    <div class="stat-value">${shares.length}</div>
+                </div>`;
+                
+                if (shares.length === 0) {
+                    html += '<p class="error">✗ NO MARKET SHARES DATA!</p>';
+                } else {
+                    html += '<p class="success">✓ Market shares data found</p>';
+                }
+                html += '</div>';
+
+                // Check reports
+                html += '<div class="section"><h2>4. Reports</h2>';
+                const reportsResponse = await fetch('tables/reports?limit=100');
+                const reportsData = await reportsResponse.json();
+                const reports = reportsData.data || [];
+                
+                html += `<div class="stat">
+                    <div class="stat-label">Total Reports</div>
+                    <div class="stat-value">${reports.length}</div>
+                </div>`;
+                
+                if (reports.length === 0) {
+                    html += '<p class="warning">⚠ NO REPORTS FOUND!</p>';
+                } else {
+                    html += '<p class="success">✓ Reports found</p>';
+                    
+                    // Check report therapy area associations
+                    if (cardiac) {
+                        const reportTAResponse = await fetch(`tables/report_therapy_areas?limit=100`);
+                        const reportTAData = await reportTAResponse.json();
+                        const associations = reportTAData.data || [];
+                        
+                        const cardiacReports = associations.filter(a => a.therapy_area_id === cardiac.id);
+                        html += `<p>Reports linked to Cardiac/Cardiology: ${cardiacReports.length}</p>`;
+                        
+                        if (cardiacReports.length === 0) {
+                            html += '<p class="warning">⚠ No reports are associated with Cardiac/Cardiology!</p>';
+                            html += '<p>This is why reports tab shows empty.</p>';
+                        }
+                    }
+                }
+                html += '</div>';
+
+                // Summary
+                html += '<div class="section"><h2>Summary</h2>';
+                const hasData = subsegments.length > 0 && shares.length > 0;
+                const hasReports = reports.length > 0;
+                
+                if (hasData && hasReports) {
+                    html += '<p class="success" style="font-size: 18px;">✓ All data looks good! Dashboard should work.</p>';
+                    html += '<p>If charts still show "Loading...", try:</p>';
+                    html += '<ol><li>Hard refresh (Ctrl+F5 or Cmd+Shift+R)</li><li>Clear browser cache</li><li>Open browser console (F12) to check for errors</li></ol>';
+                } else if (!hasData) {
+                    html += '<p class="error" style="font-size: 18px;">✗ Market data is missing!</p>';
+                    html += '<p><strong>Action Required:</strong> Click "Import Cardiac Data Now" button above.</p>';
+                } else if (!hasReports) {
+                    html += '<p class="warning" style="font-size: 18px;">⚠ Reports are missing</p>';
+                    html += '<p>Market Snapshot should work, but Reports tab will be empty.</p>';
+                }
+                html += '</div>';
+
+            } catch (error) {
+                html += `<div class="section"><h2 class="error">Error</h2><pre>${error.message}</pre></div>`;
+            }
+
+            resultsDiv.innerHTML = html;
+        }
+
+        async function importData() {
+            const resultsDiv = document.getElementById('results');
+            resultsDiv.innerHTML = '<h2>Importing data...</h2><p>Please wait...</p>';
+            
+            try {
+                // Open import page in new window
+                window.open('import-cardiac-data.html', '_blank');
+                
+                resultsDiv.innerHTML = `
+                    <div class="section">
+                        <h2 class="success">Import Tool Opened</h2>
+                        <p>A new window has opened with the import tool.</p>
+                        <ol>
+                            <li>Click "Start Import" in the new window</li>
+                            <li>Wait for the import to complete (10-20 seconds)</li>
+                            <li>Come back here and click "Check All Data" again</li>
+                        </ol>
+                        <button class="btn" onclick="checkAllData()">Check Data Again</button>
+                    </div>
+                `;
+            } catch (error) {
+                resultsDiv.innerHTML = `<div class="section"><h2 class="error">Error</h2><pre>${error.message}</pre></div>`;
+            }
+        }
+
+        // Auto-check on load
+        window.addEventListener('load', () => {
+            setTimeout(checkAllData, 500);
+        });
+    </script>
+</body>
+</html>

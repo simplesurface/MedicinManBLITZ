@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HCP Database Management - Admin</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css">
+    <style>
+        .loader {
+            border: 3px solid #f3f4f6;
+            border-top: 3px solid #3b82f6;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        .data-table th {
+            background: #f5f5f5;
+            padding: 12px;
+            text-align: left;
+            font-weight: 600;
+            border-bottom: 2px solid #ddd;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+        .data-table td {
+            padding: 12px;
+            border-bottom: 1px solid #eee;
+        }
+        .data-table tbody tr:hover {
+            background: #f9fafb;
+        }
+        .table-container {
+            max-height: 600px;
+            overflow-y: auto;
+            border: 1px solid #e5e7eb;
+            border-radius: 8px;
+        }
+    </style>
+</head>
+<body class="bg-gray-50">
+    <!-- Header -->
+    <header class="bg-white shadow-sm border-b border-gray-200">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center space-x-3">
+                    <i class="fas fa-hospital text-blue-600 text-2xl"></i>
+                    <h1 class="text-2xl font-bold text-gray-900">HCP Database Management</h1>
+                </div>
+                <a href="admin-dashboard.html" class="flex items-center space-x-2 text-blue-600 hover:text-blue-700">
+                    <i class="fas fa-arrow-left"></i>
+                    <span>Back to Admin Dashboard</span>
+                </a>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <!-- Alert Container -->
+        <div id="alertContainer" class="mb-6"></div>
+
+        <!-- Stats Section -->
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-6">
+            <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-sm font-medium text-gray-600">Total Facilities</p>
+                        <p id="totalFacilities" class="text-2xl font-bold text-gray-900 mt-1">-</p>
+                    </div>
+                    <i class="fas fa-hospital text-blue-600 text-3xl"></i>
+                </div>
+            </div>
+            <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-sm font-medium text-gray-600">Therapy Areas</p>
+                        <p id="totalTherapyAreas" class="text-2xl font-bold text-gray-900 mt-1">-</p>
+                    </div>
+                    <i class="fas fa-heartbeat text-green-600 text-3xl"></i>
+                </div>
+            </div>
+            <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-sm font-medium text-gray-600">Total HCPs</p>
+                        <p id="totalHCPs" class="text-2xl font-bold text-gray-900 mt-1">-</p>
+                    </div>
+                    <i class="fas fa-user-md text-purple-600 text-3xl"></i>
+                </div>
+            </div>
+            <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-sm font-medium text-gray-600">With Coordinates</p>
+                        <p id="withCoordinates" class="text-2xl font-bold text-gray-900 mt-1">-</p>
+                    </div>
+                    <i class="fas fa-map-marker-alt text-red-600 text-3xl"></i>
+                </div>
+            </div>
+        </div>
+
+        <!-- Filters Section -->
+        <div class="bg-white rounded-lg shadow-sm border border-gray-200 mb-6 p-6">
+            <h2 class="text-lg font-semibold text-gray-900 mb-4">Filters & Actions</h2>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Therapy Area</label>
+                    <select id="therapyAreaFilter" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+                        <option value="">All Therapy Areas</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Hospital Type</label>
+                    <select id="hospitalTypeFilter" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+                        <option value="">All Types</option>
+                        <option value="Hospital">Hospital</option>
+                        <option value="Clinic">Clinic</option>
+                        <option value="Medical College">Medical College</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Search</label>
+                    <input type="text" id="searchInput" placeholder="Search by name, city, state..." 
+                           class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+                </div>
+            </div>
+            <div class="flex items-center justify-between border-t pt-4">
+                <button id="clearAllBtn" onclick="clearAllData()" 
+                        class="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 flex items-center space-x-2">
+                    <i class="fas fa-trash"></i>
+                    <span>Clear All Data</span>
+                </button>
+                <button id="refreshBtn" onclick="loadData()" 
+                        class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 flex items-center space-x-2">
+                    <i class="fas fa-sync"></i>
+                    <span>Refresh</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Data Table Section -->
+        <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+            <div class="flex items-center justify-between mb-4">
+                <h2 class="text-lg font-semibold text-gray-900">
+                    HCP Facilities (<span id="recordCount">0</span>)
+                </h2>
+                <button id="exportBtn" onclick="exportToCSV()" 
+                        class="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 flex items-center space-x-2">
+                    <i class="fas fa-download"></i>
+                    <span>Export CSV</span>
+                </button>
+            </div>
+
+            <div id="loadingContainer" class="flex items-center justify-center py-12">
+                <div class="loader"></div>
+            </div>
+
+            <div id="tableContainer" class="table-container hidden">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Facility Name</th>
+                            <th>Type</th>
+                            <th>City</th>
+                            <th>State</th>
+                            <th>Therapy Area</th>
+                            <th>HCP Count</th>
+                            <th>Coordinates</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="dataTableBody">
+                    </tbody>
+                </table>
+            </div>
+
+            <div id="noDataContainer" class="hidden text-center py-12 text-gray-500">
+                <i class="fas fa-inbox text-5xl mb-4"></i>
+                <p class="text-lg">No HCP facilities found</p>
+            </div>
+        </div>
+    </main>
+
+    <script src="js/auth.js"></script>
+    <script>
+        // Require admin authentication
+        if (!AuthService.requireAdmin()) {
+            window.location.href = 'index.html';
+        }
+
+        let allData = [];
+        let filteredData = [];
+
+        // Load data on page load
+        document.addEventListener('DOMContentLoaded', () => {
+            loadData();
+            setupFilterListeners();
+        });
+
+        async function loadData() {
+            const loadingContainer = document.getElementById('loadingContainer');
+            const tableContainer = document.getElementById('tableContainer');
+            const noDataContainer = document.getElementById('noDataContainer');
+            
+            loadingContainer.classList.remove('hidden');
+            tableContainer.classList.add('hidden');
+            noDataContainer.classList.add('hidden');
+
+            try {
+                // Fetch all HCP data
+                const response = await fetch('tables/hcp_database?limit=1000');
+                const result = await response.json();
+                
+                allData = result.data || [];
+                filteredData = [...allData];
+                
+                // Update stats
+                updateStats();
+                
+                // Populate filters
+                populateTherapyAreaFilter();
+                
+                // Render table
+                renderTable();
+                
+                loadingContainer.classList.add('hidden');
+                if (allData.length > 0) {
+                    tableContainer.classList.remove('hidden');
+                } else {
+                    noDataContainer.classList.remove('hidden');
+                }
+                
+            } catch (error) {
+                console.error('Error loading data:', error);
+                showAlert('error', 'Failed to load HCP data: ' + error.message);
+                loadingContainer.classList.add('hidden');
+                noDataContainer.classList.remove('hidden');
+            }
+        }
+
+        function updateStats() {
+            document.getElementById('totalFacilities').textContent = allData.length;
+            
+            const uniqueTherapyAreas = new Set(allData.map(d => d.therapy_area_key).filter(Boolean));
+            document.getElementById('totalTherapyAreas').textContent = uniqueTherapyAreas.size;
+            
+            const totalHCPs = allData.reduce((sum, d) => sum + (d.hcp_count || 0), 0);
+            document.getElementById('totalHCPs').textContent = totalHCPs.toLocaleString();
+            
+            const withCoords = allData.filter(d => d.latitude && d.longitude).length;
+            document.getElementById('withCoordinates').textContent = withCoords;
+        }
+
+        function populateTherapyAreaFilter() {
+            const select = document.getElementById('therapyAreaFilter');
+            const therapyAreas = [...new Set(allData.map(d => d.therapy_area_key).filter(Boolean))].sort();
+            
+            // Clear existing options except first
+            while (select.options.length > 1) {
+                select.remove(1);
+            }
+            
+            therapyAreas.forEach(area => {
+                const option = document.createElement('option');
+                option.value = area;
+                option.textContent = area;
+                select.appendChild(option);
+            });
+        }
+
+        function setupFilterListeners() {
+            document.getElementById('therapyAreaFilter').addEventListener('change', applyFilters);
+            document.getElementById('hospitalTypeFilter').addEventListener('change', applyFilters);
+            document.getElementById('searchInput').addEventListener('input', applyFilters);
+        }
+
+        function applyFilters() {
+            const therapyArea = document.getElementById('therapyAreaFilter').value;
+            const hospitalType = document.getElementById('hospitalTypeFilter').value;
+            const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+            
+            filteredData = allData.filter(record => {
+                // Therapy area filter
+                if (therapyArea && record.therapy_area_key !== therapyArea) {
+                    return false;
+                }
+                
+                // Hospital type filter
+                if (hospitalType && record.hospital_type !== hospitalType) {
+                    return false;
+                }
+                
+                // Search filter
+                if (searchTerm) {
+                    const searchableText = [
+                        record.hospital_clinic_name,
+                        record.city,
+                        record.state,
+                        record.city_state
+                    ].join(' ').toLowerCase();
+                    
+                    if (!searchableText.includes(searchTerm)) {
+                        return false;
+                    }
+                }
+                
+                return true;
+            });
+            
+            renderTable();
+        }
+
+        function renderTable() {
+            const tbody = document.getElementById('dataTableBody');
+            const recordCount = document.getElementById('recordCount');
+            
+            tbody.innerHTML = '';
+            recordCount.textContent = filteredData.length;
+            
+            filteredData.forEach(record => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td class="font-medium text-gray-900">${record.hospital_clinic_name || '-'}</td>
+                    <td>${record.hospital_type || '-'}</td>
+                    <td>${record.city || '-'}</td>
+                    <td>${record.state || '-'}</td>
+                    <td><span class="px-2 py-1 bg-blue-100 text-blue-800 rounded text-xs">${record.therapy_area_key || '-'}</span></td>
+                    <td class="text-center font-semibold">${record.hcp_count || 0}</td>
+                    <td class="text-xs text-gray-600">
+                        ${record.latitude && record.longitude ? 
+                          `${record.latitude.toFixed(4)}, ${record.longitude.toFixed(4)}` : 
+                          '<span class="text-red-500">Missing</span>'}
+                    </td>
+                    <td>
+                        <button onclick="deleteRecord('${record.id}')" 
+                                class="text-red-600 hover:text-red-800" title="Delete">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </td>
+                `;
+                tbody.appendChild(row);
+            });
+        }
+
+        async function deleteRecord(id) {
+            if (!confirm('Are you sure you want to delete this facility?')) {
+                return;
+            }
+            
+            try {
+                const response = await fetch(`tables/hcp_database/${id}`, {
+                    method: 'DELETE'
+                });
+                
+                if (response.ok) {
+                    showAlert('success', 'Facility deleted successfully');
+                    loadData();
+                } else {
+                    throw new Error('Failed to delete record');
+                }
+            } catch (error) {
+                console.error('Error deleting record:', error);
+                showAlert('error', 'Failed to delete facility: ' + error.message);
+            }
+        }
+
+        async function clearAllData() {
+            const confirm = window.confirm(
+                `⚠️ WARNING: This will delete ALL ${allData.length} HCP facilities from the database!\n\n` +
+                'This action CANNOT be undone.\n\n' +
+                'Are you absolutely sure you want to proceed?'
+            );
+            
+            if (!confirm) return;
+            
+            const doubleConfirm = window.confirm(
+                'Last chance! Type OK in the next prompt to confirm deletion.'
+            );
+            
+            if (!doubleConfirm) return;
+            
+            const finalConfirm = prompt('Type OK to confirm deletion of all data:');
+            if (finalConfirm !== 'OK') {
+                showAlert('info', 'Operation cancelled');
+                return;
+            }
+            
+            try {
+                showAlert('info', 'Deleting all records... This may take a minute.');
+                
+                let deleted = 0;
+                for (const record of allData) {
+                    try {
+                        await fetch(`tables/hcp_database/${record.id}`, {
+                            method: 'DELETE'
+                        });
+                        deleted++;
+                    } catch (err) {
+                        console.error('Error deleting record:', record.id, err);
+                    }
+                }
+                
+                showAlert('success', `Successfully deleted ${deleted} records`);
+                loadData();
+                
+            } catch (error) {
+                console.error('Error clearing data:', error);
+                showAlert('error', 'Failed to clear all data: ' + error.message);
+            }
+        }
+
+        function exportToCSV() {
+            if (filteredData.length === 0) {
+                showAlert('warning', 'No data to export');
+                return;
+            }
+            
+            // CSV headers
+            const headers = [
+                'Hospital/Clinic Name', 'Type', 'City', 'State', 'Full Address',
+                'Therapy Area Key', 'HCP Count', 'Latitude', 'Longitude',
+                'Phone Numbers', 'Email', 'Website'
+            ];
+            
+            // CSV rows
+            const rows = filteredData.map(record => [
+                record.hospital_clinic_name || '',
+                record.hospital_type || '',
+                record.city || '',
+                record.state || '',
+                record.full_address || '',
+                record.therapy_area_key || '',
+                record.hcp_count || 0,
+                record.latitude || '',
+                record.longitude || '',
+                (record.phone_numbers || []).join('; '),
+                record.email || '',
+                record.website || ''
+            ]);
+            
+            // Build CSV
+            let csv = headers.join(',') + '\n';
+            rows.forEach(row => {
+                csv += row.map(field => `"${String(field).replace(/"/g, '""')}"`).join(',') + '\n';
+            });
+            
+            // Download
+            const blob = new Blob([csv], { type: 'text/csv' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `hcp_facilities_${new Date().toISOString().split('T')[0]}.csv`;
+            a.click();
+            URL.revokeObjectURL(url);
+            
+            showAlert('success', `Exported ${filteredData.length} records to CSV`);
+        }
+
+        function showAlert(type, message) {
+            const container = document.getElementById('alertContainer');
+            const colors = {
+                success: 'bg-green-100 border-green-400 text-green-700',
+                error: 'bg-red-100 border-red-400 text-red-700',
+                warning: 'bg-yellow-100 border-yellow-400 text-yellow-700',
+                info: 'bg-blue-100 border-blue-400 text-blue-700'
+            };
+            
+            const alert = document.createElement('div');
+            alert.className = `${colors[type]} border-l-4 p-4 rounded mb-4`;
+            alert.innerHTML = `
+                <div class="flex items-center justify-between">
+                    <p>${message}</p>
+                    <button onclick="this.parentElement.parentElement.remove()" class="text-gray-600 hover:text-gray-800">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+            `;
+            
+            container.appendChild(alert);
+            
+            // Auto-remove after 5 seconds
+            setTimeout(() => {
+                alert.remove();
+            }, 5000);
+        }
+    </script>
+</body>
+</html>

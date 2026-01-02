@@ -1,0 +1,66 @@
+[
+  {
+    "Therapy Area": "Cardiac/Cardiology",
+    "Topic": "Capability Gap",
+    "Metric": "HCP Segmentation & Targeting",
+    "Current State Gap": "Limited data-driven segmentation",
+    "Expected Impact": "18-25% productivity gain",
+    "Implementation Timeline": "6-12 months"
+  },
+  {
+    "Therapy Area": "Cardiac/Cardiology",
+    "Topic": "Capability Gap",
+    "Metric": "Role Architecture & Specialization",
+    "Current State Gap": "Generic MR model dominates",
+    "Expected Impact": "30-40% account penetration improvement",
+    "Implementation Timeline": "12-18 months"
+  },
+  {
+    "Therapy Area": "Cardiac/Cardiology",
+    "Topic": "Capability Gap",
+    "Metric": "Institutional Access & KAM",
+    "Current State Gap": "Ad hoc institutional coverage",
+    "Expected Impact": "₹15-40 Cr incremental per metro account",
+    "Implementation Timeline": "12-24 months"
+  },
+  {
+    "Therapy Area": "Cardiac/Cardiology",
+    "Topic": "Capability Gap",
+    "Metric": "Clinical Narrative Depth",
+    "Current State Gap": "Product-focused vs outcomes",
+    "Expected Impact": "2.1x message retention, 35% faster adoption",
+    "Implementation Timeline": "6-12 months"
+  },
+  {
+    "Therapy Area": "Cardiac/Cardiology",
+    "Topic": "Capability Gap",
+    "Metric": "Omnichannel Maturity",
+    "Current State Gap": "90-95% field-only engagement",
+    "Expected Impact": "45% cost reduction, 20% reach expansion",
+    "Implementation Timeline": "12-24 months"
+  },
+  {
+    "Therapy Area": "Cardiac/Cardiology",
+    "Topic": "Capability Gap",
+    "Metric": "CRM & Analytics Adoption",
+    "Current State Gap": "35-50% adoption, limited insights",
+    "Expected Impact": "22% faster market response",
+    "Implementation Timeline": "6-18 months"
+  },
+  {
+    "Therapy Area": "Cardiac/Cardiology",
+    "Topic": "Capability Gap",
+    "Metric": "Patient Support Programs",
+    "Current State Gap": "Minimal/no PSP infrastructure",
+    "Expected Impact": "70-75% persistence vs 50-60% baseline",
+    "Implementation Timeline": "12-24 months"
+  },
+  {
+    "Therapy Area": "Cardiac/Cardiology",
+    "Topic": "Capability Gap",
+    "Metric": "Digital Engagement Channels",
+    "Current State Gap": "<2% digital engagement",
+    "Expected Impact": "70% lower cost for Tier 4-5 reach",
+    "Implementation Timeline": "12-18 months"
+  }
+]

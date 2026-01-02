@@ -1,0 +1,182 @@
+[
+  {
+    "Therapy Area": "Cardiac/Cardiology",
+    "Topic": "Other Field Force KPIs",
+    "Metric": "Guideline Discussion Rate",
+    "Current (India)": 0.25,
+    "Target (India)": 0.6,
+    "Global Best Practice": 0.8,
+    "Measurement Frequency": "Monthly"
+  },
+  {
+    "Therapy Area": "Cardiac/Cardiology",
+    "Topic": "Other Field Force KPIs",
+    "Metric": "Comorbidity Conversation Rate",
+    "Current (India)": "N/A",
+    "Target (India)": 0.5,
+    "Global Best Practice": 0.7,
+    "Measurement Frequency": "Monthly"
+  },
+  {
+    "Therapy Area": "Cardiac/Cardiology",
+    "Topic": "Other Field Force KPIs",
+    "Metric": "Outcomes Message Delivery",
+    "Current (India)": "Low",
+    "Target (India)": 0.4,
+    "Global Best Practice": 0.6,
+    "Measurement Frequency": "Monthly"
+  },
+  {
+    "Therapy Area": "Cardiac/Cardiology",
+    "Topic": "Other Field Force KPIs",
+    "Metric": "Objection Handling Effectiveness",
+    "Current (India)": "N/A",
+    "Target (India)": 0.7,
+    "Global Best Practice": 0.85,
+    "Measurement Frequency": "Monthly"
+  },
+  {
+    "Therapy Area": "Cardiac/Cardiology",
+    "Topic": "Other Field Force KPIs",
+    "Metric": "Tier 1 HCP Coverage",
+    "Current (India)": "Variable",
+    "Target (India)": 1,
+    "Global Best Practice": 1,
+    "Measurement Frequency": "Weekly"
+  },
+  {
+    "Therapy Area": "Cardiac/Cardiology",
+    "Topic": "Other Field Force KPIs",
+    "Metric": "Tier 2 HCP Coverage",
+    "Current (India)": "Variable",
+    "Target (India)": 0.95,
+    "Global Best Practice": 0.98,
+    "Measurement Frequency": "Weekly"
+  },
+  {
+    "Therapy Area": "Cardiac/Cardiology",
+    "Topic": "Other Field Force KPIs",
+    "Metric": "Stakeholders Engaged per Account",
+    "Current (India)": "3-5",
+    "Target (India)": "8-12",
+    "Global Best Practice": "15-20",
+    "Measurement Frequency": "Quarterly"
+  },
+  {
+    "Therapy Area": "Cardiac/Cardiology",
+    "Topic": "Other Field Force KPIs",
+    "Metric": "Account Revenue Growth (YoY)",
+    "Current (India)": "Variable",
+    "Target (India)": 0.2,
+    "Global Best Practice": 0.3,
+    "Measurement Frequency": "Quarterly"
+  },
+  {
+    "Therapy Area": "Cardiac/Cardiology",
+    "Topic": "Other Field Force KPIs",
+    "Metric": "Formulary Win Rate",
+    "Current (India)": "Variable",
+    "Target (India)": 0.65,
+    "Global Best Practice": 0.8,
+    "Measurement Frequency": "Annual"
+  },
+  {
+    "Therapy Area": "Cardiac/Cardiology",
+    "Topic": "Other Field Force KPIs",
+    "Metric": "Contract Fulfillment Rate",
+    "Current (India)": "Variable",
+    "Target (India)": 0.9,
+    "Global Best Practice": 0.965,
+    "Measurement Frequency": "Quarterly"
+  },
+  {
+    "Therapy Area": "Cardiac/Cardiology",
+    "Topic": "Other Field Force KPIs",
+    "Metric": "Account NPS Score",
+    "Current (India)": "Variable",
+    "Target (India)": "40+",
+    "Global Best Practice": "50+",
+    "Measurement Frequency": "Semi-annual"
+  },
+  {
+    "Therapy Area": "Cardiac/Cardiology",
+    "Topic": "Other Field Force KPIs",
+    "Metric": "Market Share in Account vs Overall",
+    "Current (India)": "1.0x",
+    "Target (India)": "1.2-1.5x",
+    "Global Best Practice": "1.5-2.0x",
+    "Measurement Frequency": "Quarterly"
+  },
+  {
+    "Therapy Area": "Cardiac/Cardiology",
+    "Topic": "Other Field Force KPIs",
+    "Metric": "Digital Reach (Tier 1-3)",
+    "Current (India)": 0.075,
+    "Target (India)": 0.5,
+    "Global Best Practice": 0.75,
+    "Measurement Frequency": "Quarterly"
+  },
+  {
+    "Therapy Area": "Cardiac/Cardiology",
+    "Topic": "Other Field Force KPIs",
+    "Metric": "Digital Reach (Tier 4-5)",
+    "Current (India)": 0.075,
+    "Target (India)": 0.35,
+    "Global Best Practice": 0.675,
+    "Measurement Frequency": "Quarterly"
+  },
+  {
+    "Therapy Area": "Cardiac/Cardiology",
+    "Topic": "Other Field Force KPIs",
+    "Metric": "Remote Detailing Conversion (New)",
+    "Current (India)": "N/A",
+    "Target (India)": 0.275,
+    "Global Best Practice": 0.4,
+    "Measurement Frequency": "Monthly"
+  },
+  {
+    "Therapy Area": "Cardiac/Cardiology",
+    "Topic": "Other Field Force KPIs",
+    "Metric": "Content Engagement (min/HCP/month)",
+    "Current (India)": "Low",
+    "Target (India)": "8-12",
+    "Global Best Practice": "12-18",
+    "Measurement Frequency": "Monthly"
+  },
+  {
+    "Therapy Area": "Cardiac/Cardiology",
+    "Topic": "Other Field Force KPIs",
+    "Metric": "Channel Attribution Accuracy",
+    "Current (India)": "Low",
+    "Target (India)": 0.7,
+    "Global Best Practice": 0.9,
+    "Measurement Frequency": "Monthly"
+  },
+  {
+    "Therapy Area": "Cardiac/Cardiology",
+    "Topic": "Other Field Force KPIs",
+    "Metric": "CRM Data Quality",
+    "Current (India)": 0.425,
+    "Target (India)": 0.9,
+    "Global Best Practice": 0.95,
+    "Measurement Frequency": "Weekly"
+  },
+  {
+    "Therapy Area": "Cardiac/Cardiology",
+    "Topic": "Other Field Force KPIs",
+    "Metric": "CRM Adoption Rate",
+    "Current (India)": 0.425,
+    "Target (India)": 0.875,
+    "Global Best Practice": 0.95,
+    "Measurement Frequency": "Weekly"
+  },
+  {
+    "Therapy Area": "Cardiac/Cardiology",
+    "Topic": "Other Field Force KPIs",
+    "Metric": "Field Force Certification Pass Rate",
+    "Current (India)": "Variable",
+    "Target (India)": 0.85,
+    "Global Best Practice": 0.925,
+    "Measurement Frequency": "Annual"
+  }
+]

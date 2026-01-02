@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Database Admin Tool - Data Management</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css">
+    <style>
+        .status-message {
+            animation: slideIn 0.3s ease-out;
+        }
+        @keyframes slideIn {
+            from {
+                transform: translateY(-20px);
+                opacity: 0;
+            }
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+        .loader {
+            border: 3px solid #f3f4f6;
+            border-top: 3px solid #3b82f6;
+            border-radius: 50%;
+            width: 24px;
+            height: 24px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        .progress-bar {
+            transition: width 0.3s ease;
+        }
+        #progressModal {
+            display: none;
+        }
+        #progressModal.show {
+            display: flex;
+        }
+    </style>
+</head>
+<body class="bg-gray-50">
+    <!-- Header -->
+    <header class="bg-white shadow-sm border-b border-gray-200">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center space-x-3">
+                    <i class="fas fa-database text-red-600 text-2xl"></i>
+                    <h1 class="text-2xl font-bold text-gray-900">Database Admin Tool</h1>
+                </div>
+                <a href="admin-dashboard.html" class="flex items-center space-x-2 text-blue-600 hover:text-blue-700">
+                    <i class="fas fa-arrow-left"></i>
+                    <span>Back to Admin Dashboard</span>
+                </a>
+            </div>
+        </div>
+    </header>
+
+    <!-- Progress Modal -->
+    <div id="progressModal" class="fixed inset-0 bg-black bg-opacity-50 items-center justify-center z-50">
+        <div class="bg-white rounded-lg shadow-xl p-6 max-w-md w-full mx-4">
+            <div class="text-center mb-4">
+                <div class="loader inline-block mb-3"></div>
+                <h3 class="text-lg font-semibold text-gray-900" id="progressTitle">Deleting Records...</h3>
+                <p class="text-sm text-gray-600 mt-2" id="progressMessage">Please wait while we process your request</p>
+            </div>
+            <div class="mb-4">
+                <div class="bg-gray-200 rounded-full h-3 overflow-hidden">
+                    <div id="progressBar" class="progress-bar bg-blue-600 h-full" style="width: 0%"></div>
+                </div>
+                <p class="text-sm text-gray-600 text-center mt-2" id="progressStats">0 / 0 records deleted</p>
+            </div>
+            <div class="text-xs text-gray-500 text-center">
+                <i class="fas fa-info-circle mr-1"></i>
+                <span>This may take a few minutes for large datasets</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <!-- Warning Banner -->
+        <div class="bg-red-50 border-l-4 border-red-500 p-4 mb-6">
+            <div class="flex">
+                <i class="fas fa-exclamation-triangle text-red-500 mt-0.5"></i>
+                <div class="ml-3">
+                    <h3 class="text-sm font-medium text-red-800">Warning: Destructive Operations</h3>
+                    <p class="mt-2 text-sm text-red-700">
+                        This tool allows you to permanently delete data from the production database. 
+                        These operations cannot be undone. Please exercise extreme caution.
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Status Messages -->
+        <div id="statusContainer" class="mb-6"></div>
+
+        <!-- Table Statistics -->
+        <div class="bg-white rounded-lg shadow-sm border border-gray-200 mb-6">
+            <div class="px-6 py-4 border-b border-gray-200">
+                <h2 class="text-lg font-semibold text-gray-900">Database Statistics</h2>
+            </div>
+            <div class="p-6">
+                <div id="statsContainer" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    <!-- Stats will be loaded here -->
+                </div>
+                <div class="mt-4 flex justify-end">
+                    <button onclick="loadStats()" class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors">
+                        <i class="fas fa-sync-alt mr-2"></i>Refresh Statistics
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Bulk Delete Operations -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+            <!-- Clear Individual Tables -->
+            <div class="bg-white rounded-lg shadow-sm border border-gray-200">
+                <div class="px-6 py-4 border-b border-gray-200">
+                    <h2 class="text-lg font-semibold text-gray-900">Clear Individual Table</h2>
+                </div>
+                <div class="p-6">
+                    <div class="mb-4">
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Select Table</label>
+                        <select id="tableSelect" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                            <option value="">-- Select a table --</option>
+                            <option value="market_shares">market_shares</option>
+                            <option value="market_subsegments">market_subsegments</option>
+                            <option value="therapy_areas">therapy_areas</option>
+                            <option value="market_size_growth">market_size_growth</option>
+                            <option value="benchmarks">benchmarks</option>
+                            <option value="benchmark_tables">benchmark_tables</option>
+                            <option value="hcp_locations">hcp_locations</option>
+                            <option value="users">users</option>
+                            <option value="reports">reports</option>
+                            <option value="report_therapy_areas">report_therapy_areas</option>
+                            <option value="tags">tags</option>
+                            <option value="report_tags">report_tags</option>
+                            <option value="sales_force_benchmarks">sales_force_benchmarks</option>
+                            <option value="hcp_segmentation">hcp_segmentation</option>
+                        </select>
+                    </div>
+                    <div class="mb-4">
+                        <label class="flex items-center space-x-2">
+                            <input type="checkbox" id="confirmSingle" class="rounded text-blue-600 focus:ring-2 focus:ring-blue-500">
+                            <span class="text-sm text-gray-700">I understand this will delete all records from the selected table</span>
+                        </label>
+                    </div>
+                    <button onclick="clearSingleTable()" class="w-full px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors disabled:bg-gray-300 disabled:cursor-not-allowed" id="clearSingleBtn">
+                        <i class="fas fa-trash-alt mr-2"></i>Clear Selected Table
+                    </button>
+                </div>
+            </div>
+
+            <!-- Clear Specific Tables Group -->
+            <div class="bg-white rounded-lg shadow-sm border border-gray-200">
+                <div class="px-6 py-4 border-b border-gray-200">
+                    <h2 class="text-lg font-semibold text-gray-900">Clear Market Data Tables</h2>
+                </div>
+                <div class="p-6">
+                    <div class="mb-4">
+                        <p class="text-sm text-gray-600 mb-3">This will clear both:</p>
+                        <ul class="text-sm text-gray-700 space-y-1 mb-4">
+                            <li class="flex items-center"><i class="fas fa-circle text-xs text-gray-400 mr-2"></i>market_shares</li>
+                            <li class="flex items-center"><i class="fas fa-circle text-xs text-gray-400 mr-2"></i>market_subsegments</li>
+                        </ul>
+                    </div>
+                    <div class="mb-4">
+                        <label class="flex items-center space-x-2">
+                            <input type="checkbox" id="confirmMarket" class="rounded text-blue-600 focus:ring-2 focus:ring-blue-500">
+                            <span class="text-sm text-gray-700">I understand this will delete all market data records</span>
+                        </label>
+                    </div>
+                    <button onclick="clearMarketTables()" class="w-full px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors disabled:bg-gray-300 disabled:cursor-not-allowed" id="clearMarketBtn">
+                        <i class="fas fa-trash-alt mr-2"></i>Clear Market Data Tables
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Advanced Operations -->
+        <div class="bg-white rounded-lg shadow-sm border border-gray-200 mb-6">
+            <div class="px-6 py-4 border-b border-gray-200">
+                <h2 class="text-lg font-semibold text-gray-900">Advanced Operations</h2>
+            </div>
+            <div class="p-6">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <!-- Delete by Therapy Area -->
+                    <div>
+                        <h3 class="text-sm font-medium text-gray-700 mb-3">Delete by Therapy Area</h3>
+                        <div class="space-y-3">
+                            <select id="therapyAreaSelect" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                                <option value="">-- Select therapy area --</option>
+                            </select>
+                            <select id="tableForTherapySelect" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                                <option value="">-- Select table --</option>
+                                <option value="market_shares">market_shares</option>
+                                <option value="market_subsegments">market_subsegments</option>
+                                <option value="market_size_growth">market_size_growth</option>
+                                <option value="benchmarks">benchmarks</option>
+                                <option value="sales_force_benchmarks">sales_force_benchmarks</option>
+                                <option value="hcp_segmentation">hcp_segmentation</option>
+                            </select>
+                            <button onclick="deleteByTherapyArea()" class="w-full px-4 py-2 bg-orange-600 text-white rounded-lg hover:bg-orange-700 transition-colors">
+                                <i class="fas fa-filter mr-2"></i>Delete Records
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Delete by Period -->
+                    <div>
+                        <h3 class="text-sm font-medium text-gray-700 mb-3">Delete by Period</h3>
+                        <div class="space-y-3">
+                            <input type="text" id="periodInput" placeholder="e.g., Q1-2024, 2021" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                            <select id="tableForPeriodSelect" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                                <option value="">-- Select table --</option>
+                                <option value="market_shares">market_shares</option>
+                                <option value="market_subsegments">market_subsegments</option>
+                                <option value="market_size_growth">market_size_growth</option>
+                            </select>
+                            <button onclick="deleteByPeriod()" class="w-full px-4 py-2 bg-orange-600 text-white rounded-lg hover:bg-orange-700 transition-colors">
+                                <i class="fas fa-calendar-times mr-2"></i>Delete Records
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Operation Log -->
+        <div class="bg-white rounded-lg shadow-sm border border-gray-200">
+            <div class="px-6 py-4 border-b border-gray-200 flex items-center justify-between">
+                <h2 class="text-lg font-semibold text-gray-900">Operation Log</h2>
+                <button onclick="clearLog()" class="text-sm text-gray-600 hover:text-gray-800">
+                    <i class="fas fa-times-circle mr-1"></i>Clear Log
+                </button>
+            </div>
+            <div class="p-6">
+                <div id="operationLog" class="space-y-2 max-h-96 overflow-y-auto">
+                    <p class="text-sm text-gray-500 italic">No operations yet</p>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        // Global state
+        let operationLogs = [];
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', function() {
+            loadStats();
+            loadTherapyAreas();
+        });
+
+        // Load table statistics
+        async function loadStats() {
+            const statsContainer = document.getElementById('statsContainer');
+            statsContainer.innerHTML = '<div class="col-span-full flex justify-center"><div class="loader"></div></div>';
+
+            const tables = [
+                'market_shares', 'market_subsegments', 'therapy_areas', 'market_size_growth',
+                'benchmarks', 'benchmark_tables', 'hcp_locations', 'users', 'reports',
+                'report_therapy_areas', 'tags', 'report_tags', 'sales_force_benchmarks', 'hcp_segmentation'
+            ];
+
+            try {
+                const statsPromises = tables.map(async (table) => {
+                    try {
+                        const response = await fetch(`tables/${table}?limit=1`);
+                        const data = await response.json();
+                        return { table, count: data.total || 0 };
+                    } catch (error) {
+                        return { table, count: 0, error: true };
+                    }
+                });
+
+                const stats = await Promise.all(statsPromises);
+                
+                statsContainer.innerHTML = stats.map(stat => `
+                    <div class="bg-gray-50 rounded-lg p-4 border border-gray-200">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-xs text-gray-500 uppercase tracking-wide">${stat.table}</p>
+                                <p class="text-2xl font-bold text-gray-900 mt-1">${stat.count.toLocaleString()}</p>
+                            </div>
+                            <i class="fas fa-database text-gray-300 text-2xl"></i>
+                        </div>
+                        ${stat.error ? '<p class="text-xs text-red-500 mt-2">Error loading</p>' : ''}
+                    </div>
+                `).join('');
+            } catch (error) {
+                showStatus('Error loading statistics', 'error');
+                statsContainer.innerHTML = '<p class="text-red-600 col-span-full text-center">Failed to load statistics</p>';
+            }
+        }
+
+        // Load therapy areas for filtering
+        async function loadTherapyAreas() {
+            try {
+                const response = await fetch('tables/therapy_areas?limit=100');
+                const data = await response.json();
+                
+                const select = document.getElementById('therapyAreaSelect');
+                select.innerHTML = '<option value="">-- Select therapy area --</option>' +
+                    data.data.map(area => `<option value="${area.therapy_name}">${area.therapy_name}</option>`).join('');
+            } catch (error) {
+                console.error('Error loading therapy areas:', error);
+            }
+        }
+
+        // Clear single table
+        async function clearSingleTable() {
+            const table = document.getElementById('tableSelect').value;
+            const confirmed = document.getElementById('confirmSingle').checked;
+
+            if (!table) {
+                showStatus('Please select a table', 'error');
+                return;
+            }
+
+            if (!confirmed) {
+                showStatus('Please confirm you understand the consequences', 'error');
+                return;
+            }
+
+            if (!confirm(`Are you absolutely sure you want to delete ALL records from "${table}"?\n\nThis action cannot be undone!`)) {
+                return;
+            }
+
+            const btn = document.getElementById('clearSingleBtn');
+            btn.disabled = true;
+            btn.innerHTML = '<div class="loader inline-block mr-2"></div>Deleting...';
+
+            try {
+                const deleted = await deleteAllRecords(table);
+                logOperation(`Cleared ${table}`, `${deleted} records deleted`, 'success');
+                showStatus(`Successfully deleted ${deleted} records from ${table}`, 'success');
+                await loadStats();
+            } catch (error) {
+                logOperation(`Failed to clear ${table}`, error.message, 'error');
+                showStatus(`Error: ${error.message}`, 'error');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = '<i class="fas fa-trash-alt mr-2"></i>Clear Selected Table';
+                document.getElementById('confirmSingle').checked = false;
+            }
+        }
+
+        // Clear market data tables
+        async function clearMarketTables() {
+            const confirmed = document.getElementById('confirmMarket').checked;
+
+            if (!confirmed) {
+                showStatus('Please confirm you understand the consequences', 'error');
+                return;
+            }
+
+            if (!confirm('Are you absolutely sure you want to delete ALL records from market_shares AND market_subsegments?\n\nThis action cannot be undone!')) {
+                return;
+            }
+
+            const btn = document.getElementById('clearMarketBtn');
+            btn.disabled = true;
+            btn.innerHTML = '<div class="loader inline-block mr-2"></div>Deleting...';
+
+            try {
+                const deleted1 = await deleteAllRecords('market_shares');
+                const deleted2 = await deleteAllRecords('market_subsegments');
+                const total = deleted1 + deleted2;
+                
+                logOperation('Cleared market data tables', `${deleted1} from market_shares, ${deleted2} from market_subsegments`, 'success');
+                showStatus(`Successfully deleted ${total} records (${deleted1} + ${deleted2})`, 'success');
+                await loadStats();
+            } catch (error) {
+                logOperation('Failed to clear market data tables', error.message, 'error');
+                showStatus(`Error: ${error.message}`, 'error');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = '<i class="fas fa-trash-alt mr-2"></i>Clear Market Data Tables';
+                document.getElementById('confirmMarket').checked = false;
+            }
+        }
+
+        // Delete by therapy area
+        async function deleteByTherapyArea() {
+            const therapyArea = document.getElementById('therapyAreaSelect').value;
+            const table = document.getElementById('tableForTherapySelect').value;
+
+            if (!therapyArea || !table) {
+                showStatus('Please select both therapy area and table', 'error');
+                return;
+            }
+
+            if (!confirm(`Delete all records from "${table}" where therapy_area = "${therapyArea}"?`)) {
+                return;
+            }
+
+            try {
+                const deleted = await deleteRecordsByField(table, 'therapy_area', therapyArea);
+                logOperation(`Deleted by therapy area`, `${deleted} records from ${table} (${therapyArea})`, 'success');
+                showStatus(`Successfully deleted ${deleted} records`, 'success');
+                await loadStats();
+            } catch (error) {
+                logOperation('Failed to delete by therapy area', error.message, 'error');
+                showStatus(`Error: ${error.message}`, 'error');
+            }
+        }
+
+        // Delete by period
+        async function deleteByPeriod() {
+            const period = document.getElementById('periodInput').value.trim();
+            const table = document.getElementById('tableForPeriodSelect').value;
+
+            if (!period || !table) {
+                showStatus('Please enter period and select table', 'error');
+                return;
+            }
+
+            if (!confirm(`Delete all records from "${table}" where period = "${period}"?`)) {
+                return;
+            }
+
+            try {
+                const deleted = await deleteRecordsByField(table, 'period', period);
+                logOperation(`Deleted by period`, `${deleted} records from ${table} (${period})`, 'success');
+                showStatus(`Successfully deleted ${deleted} records`, 'success');
+                await loadStats();
+            } catch (error) {
+                logOperation('Failed to delete by period', error.message, 'error');
+                showStatus(`Error: ${error.message}`, 'error');
+            }
+        }
+
+        // Show progress modal
+        function showProgressModal(title, message) {
+            document.getElementById('progressModal').classList.add('show');
+            document.getElementById('progressTitle').textContent = title;
+            document.getElementById('progressMessage').textContent = message;
+            document.getElementById('progressBar').style.width = '0%';
+            document.getElementById('progressStats').textContent = '0 records deleted';
+        }
+
+        // Hide progress modal
+        function hideProgressModal() {
+            document.getElementById('progressModal').classList.remove('show');
+        }
+
+        // Update progress
+        function updateProgress(deleted, total) {
+            const percentage = total > 0 ? Math.round((deleted / total) * 100) : 0;
+            document.getElementById('progressBar').style.width = `${percentage}%`;
+            document.getElementById('progressStats').textContent = `${deleted} / ${total} records deleted (${percentage}%)`;
+        }
+
+        // Core function: Delete all records from a table with progress
+        async function deleteAllRecords(tableName) {
+            // First, get total count
+            const countResponse = await fetch(`tables/${tableName}?limit=1`);
+            const countData = await countResponse.json();
+            const total = countData.total || 0;
+
+            if (total === 0) return 0;
+
+            showProgressModal('Deleting Records', `Deleting all records from ${tableName}`);
+
+            let deleted = 0;
+            let page = 1;
+            const limit = 100;
+
+            while (true) {
+                const response = await fetch(`tables/${tableName}?page=${page}&limit=${limit}`);
+                const data = await response.json();
+
+                if (!data.data || data.data.length === 0) break;
+
+                for (const record of data.data) {
+                    await fetch(`tables/${tableName}/${record.id}`, { method: 'DELETE' });
+                    deleted++;
+                    updateProgress(deleted, total);
+                }
+
+                if (data.data.length < limit) break;
+                page++;
+            }
+
+            hideProgressModal();
+            return deleted;
+        }
+
+        // Core function: Delete records by field value with progress
+        async function deleteRecordsByField(tableName, fieldName, fieldValue) {
+            // First pass: count matching records
+            let matchCount = 0;
+            let page = 1;
+            const limit = 100;
+
+            while (true) {
+                const response = await fetch(`tables/${tableName}?page=${page}&limit=${limit}`);
+                const data = await response.json();
+
+                if (!data.data || data.data.length === 0) break;
+
+                for (const record of data.data) {
+                    if (record[fieldName] === fieldValue) {
+                        matchCount++;
+                    }
+                }
+
+                if (data.data.length < limit) break;
+                page++;
+            }
+
+            if (matchCount === 0) return 0;
+
+            showProgressModal('Deleting Records', `Deleting records from ${tableName} where ${fieldName} = ${fieldValue}`);
+
+            // Second pass: delete matching records
+            let deleted = 0;
+            page = 1;
+
+            while (true) {
+                const response = await fetch(`tables/${tableName}?page=${page}&limit=${limit}`);
+                const data = await response.json();
+
+                if (!data.data || data.data.length === 0) break;
+
+                for (const record of data.data) {
+                    if (record[fieldName] === fieldValue) {
+                        await fetch(`tables/${tableName}/${record.id}`, { method: 'DELETE' });
+                        deleted++;
+                        updateProgress(deleted, matchCount);
+                    }
+                }
+
+                if (data.data.length < limit) break;
+                page++;
+            }
+
+            hideProgressModal();
+            return deleted;
+        }
+
+        // Show status message
+        function showStatus(message, type = 'info') {
+            const container = document.getElementById('statusContainer');
+            const colors = {
+                success: 'bg-green-50 border-green-500 text-green-800',
+                error: 'bg-red-50 border-red-500 text-red-800',
+                info: 'bg-blue-50 border-blue-500 text-blue-800'
+            };
+            const icons = {
+                success: 'fa-check-circle',
+                error: 'fa-exclamation-circle',
+                info: 'fa-info-circle'
+            };
+
+            const alert = document.createElement('div');
+            alert.className = `status-message ${colors[type]} border-l-4 p-4 rounded`;
+            alert.innerHTML = `
+                <div class="flex items-center">
+                    <i class="fas ${icons[type]} mr-3"></i>
+                    <p class="text-sm font-medium">${message}</p>
+                </div>
+            `;
+
+            container.appendChild(alert);
+            setTimeout(() => alert.remove(), 5000);
+        }
+
+        // Log operation
+        function logOperation(operation, details, status) {
+            const timestamp = new Date().toLocaleString();
+            operationLogs.unshift({ operation, details, status, timestamp });
+
+            const logContainer = document.getElementById('operationLog');
+            const statusColors = {
+                success: 'text-green-600',
+                error: 'text-red-600',
+                info: 'text-blue-600'
+            };
+
+            logContainer.innerHTML = operationLogs.map(log => `
+                <div class="flex items-start space-x-3 text-sm border-b border-gray-100 pb-2">
+                    <span class="text-gray-400">${log.timestamp}</span>
+                    <span class="font-medium ${statusColors[log.status]}">${log.operation}</span>
+                    <span class="text-gray-600">${log.details}</span>
+                </div>
+            `).join('');
+        }
+
+        // Clear log
+        function clearLog() {
+            operationLogs = [];
+            document.getElementById('operationLog').innerHTML = '<p class="text-sm text-gray-500 italic">No operations yet</p>';
+        }
+    </script>
+</body>
+</html>

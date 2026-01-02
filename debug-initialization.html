@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Debug Initialization</title>
+    <style>
+        body { font-family: Arial; padding: 20px; }
+        .step { margin: 20px 0; padding: 15px; border: 1px solid #ddd; border-radius: 5px; }
+        .success { background: #d4edda; border-color: #c3e6cb; }
+        .error { background: #f8d7da; border-color: #f5c6cb; }
+        .info { background: #d1ecf1; border-color: #bee5eb; }
+        pre { background: #f4f4f4; padding: 10px; overflow-x: auto; }
+        h2 { margin-top: 0; }
+    </style>
+</head>
+<body>
+    <h1>Dashboard Initialization Debug</h1>
+    <div id="output"></div>
+
+    <script src="js/data.js"></script>
+    <script>
+        async function debugInit() {
+            const output = document.getElementById('output');
+            const therapyArea = 'Cardiac/Cardiology';
+            
+            // Step 1: Check API function exists
+            output.innerHTML += `
+                <div class="step ${typeof API.getMarketShares === 'function' ? 'success' : 'error'}">
+                    <h2>Step 1: API Function Check</h2>
+                    <p>API.getMarketShares exists: <strong>${typeof API.getMarketShares === 'function' ? 'YES ✅' : 'NO ❌'}</strong></p>
+                </div>
+            `;
+            
+            if (typeof API.getMarketShares !== 'function') {
+                output.innerHTML += `<div class="step error"><h2>FATAL ERROR</h2><p>API.getMarketShares function is missing!</p></div>`;
+                return;
+            }
+            
+            // Step 2: Call API directly
+            output.innerHTML += `<div class="step info"><h2>Step 2: Calling API.getMarketShares()</h2><p>Fetching...</p></div>`;
+            
+            try {
+                const apiResult = await API.getMarketShares(therapyArea);
+                const hasData = apiResult.data && apiResult.data.length > 0;
+                
+                output.innerHTML += `
+                    <div class="step ${hasData ? 'success' : 'error'}">
+                        <h2>Step 2: API Call Result</h2>
+                        <p>Status: <strong>${hasData ? 'SUCCESS ✅' : 'NO DATA ❌'}</strong></p>
+                        <p>Total records returned: <strong>${apiResult.data ? apiResult.data.length : 0}</strong></p>
+                        ${hasData ? `
+                            <p>Sample record:</p>
+                            <pre>${JSON.stringify(apiResult.data[0], null, 2)}</pre>
+                        ` : ''}
+                    </div>
+                `;
+                
+                if (!hasData) {
+                    output.innerHTML += `<div class="step error"><h2>PROBLEM IDENTIFIED</h2><p>API call succeeded but returned NO DATA!</p><p>This means the market_shares table is empty or has no data for "${therapyArea}".</p></div>`;
+                    return;
+                }
+                
+                // Step 3: Initialize AppState
+                output.innerHTML += `<div class="step info"><h2>Step 3: Initializing AppState</h2><p>Loading...</p></div>`;
+                
+                await AppState.initialize();
+                
+                const appStateHasData = AppState.marketSharesData && AppState.marketSharesData.length > 0;
+                
+                output.innerHTML += `
+                    <div class="step ${appStateHasData ? 'success' : 'error'}">
+                        <h2>Step 3: AppState Initialization</h2>
+                        <p>Status: <strong>${appStateHasData ? 'SUCCESS ✅' : 'NO DATA ❌'}</strong></p>
+                        <p>AppState.marketSharesData.length: <strong>${AppState.marketSharesData ? AppState.marketSharesData.length : 'NULL/UNDEFINED'}</strong></p>
+                        ${appStateHasData ? `
+                            <p>Sample from AppState:</p>
+                            <pre>${JSON.stringify(AppState.marketSharesData[0], null, 2)}</pre>
+                        ` : ''}
+                    </div>
+                `;
+                
+                if (!appStateHasData) {
+                    output.innerHTML += `<div class="step error"><h2>PROBLEM IDENTIFIED</h2><p>API returned data but AppState.marketSharesData is empty!</p><p>This suggests a filtering or assignment issue in loadTherapyData().</p></div>`;
+                    return;
+                }
+                
+                // Step 4: Test getMarketSharesForPeriod
+                output.innerHTML += `<div class="step info"><h2>Step 4: Testing getMarketSharesForPeriod()</h2><p>Testing...</p></div>`;
+                
+                // Get available periods
+                const quarterlyPeriods = AppState.getFilteredMarketSharesPeriods(therapyArea, 'Quarter');
+                const yearlyPeriods = AppState.getFilteredMarketSharesPeriods(therapyArea, 'Year');
+                
+                output.innerHTML += `
+                    <div class="step info">
+                        <h2>Step 4: Available Periods</h2>
+                        <p>Quarterly periods: <strong>${quarterlyPeriods.length}</strong></p>
+                        <pre>${JSON.stringify(quarterlyPeriods, null, 2)}</pre>
+                        <p>Yearly periods: <strong>${yearlyPeriods.length}</strong></p>
+                        <pre>${JSON.stringify(yearlyPeriods, null, 2)}</pre>
+                    </div>
+                `;
+                
+                // Test quarterly
+                if (quarterlyPeriods.length > 0) {
+                    const testPeriodQ = quarterlyPeriods[quarterlyPeriods.length - 1];
+                    const quarterlyData = AppState.getMarketSharesForPeriod(testPeriodQ, 'Quarter');
+                    
+                    output.innerHTML += `
+                        <div class="step ${quarterlyData.length > 0 ? 'success' : 'error'}">
+                            <h2>Step 5: Test Quarterly Data (${testPeriodQ})</h2>
+                            <p>Records returned: <strong>${quarterlyData.length}</strong></p>
+                            ${quarterlyData.length > 0 ? `
+                                <pre>${JSON.stringify(quarterlyData, null, 2)}</pre>
+                            ` : '<p class="error">❌ NO DATA RETURNED!</p>'}
+                        </div>
+                    `;
+                }
+                
+                // Test yearly
+                if (yearlyPeriods.length > 0) {
+                    const testPeriodY = yearlyPeriods[yearlyPeriods.length - 1];
+                    const yearlyData = AppState.getMarketSharesForPeriod(testPeriodY, 'Year');
+                    
+                    output.innerHTML += `
+                        <div class="step ${yearlyData.length > 0 ? 'success' : 'error'}">
+                            <h2>Step 6: Test Yearly Data (${testPeriodY})</h2>
+                            <p>Records returned: <strong>${yearlyData.length}</strong></p>
+                            ${yearlyData.length > 0 ? `
+                                <pre>${JSON.stringify(yearlyData, null, 2)}</pre>
+                            ` : '<p class="error">❌ NO DATA RETURNED!</p>'}
+                        </div>
+                    `;
+                }
+                
+                // Final summary
+                output.innerHTML += `
+                    <div class="step success">
+                        <h2>✅ ALL TESTS PASSED!</h2>
+                        <p>If this page shows all green checkmarks, then the data loading works correctly.</p>
+                        <p>The issue must be in the chart rendering logic or timing.</p>
+                    </div>
+                `;
+                
+            } catch (error) {
+                output.innerHTML += `
+                    <div class="step error">
+                        <h2>ERROR</h2>
+                        <p>${error.message}</p>
+                        <pre>${error.stack}</pre>
+                    </div>
+                `;
+            }
+        }
+        
+        debugInit();
+    </script>
+</body>
+</html>

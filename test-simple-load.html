@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simple Load Test</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            padding: 40px;
+            background: #f5f5f5;
+        }
+        .status {
+            padding: 20px;
+            margin: 10px 0;
+            background: white;
+            border-radius: 5px;
+            border-left: 4px solid #ddd;
+        }
+        .status.loading {
+            border-left-color: #ffa500;
+        }
+        .status.success {
+            border-left-color: #28a745;
+        }
+        .status.error {
+            border-left-color: #dc3545;
+        }
+        pre {
+            background: #f8f9fa;
+            padding: 10px;
+            border-radius: 3px;
+            overflow-x: auto;
+        }
+    </style>
+</head>
+<body>
+    <h1>Dashboard Loading Test</h1>
+    
+    <div id="step1" class="status loading">
+        <h3>Step 1: Check Session Storage</h3>
+        <pre id="step1-result">Checking...</pre>
+    </div>
+
+    <div id="step2" class="status loading">
+        <h3>Step 2: Fetch Therapy Areas</h3>
+        <pre id="step2-result">Waiting...</pre>
+    </div>
+
+    <div id="step3" class="status loading">
+        <h3>Step 3: Fetch Market Data</h3>
+        <pre id="step3-result">Waiting...</pre>
+    </div>
+
+    <div id="step4" class="status loading">
+        <h3>Step 4: Check Chart.js</h3>
+        <pre id="step4-result">Waiting...</pre>
+    </div>
+
+    <button onclick="location.href='dashboard.html'" style="margin-top:20px;padding:10px 20px;font-size:16px;">
+        Go to Dashboard
+    </button>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <script>
+        function updateStep(stepId, status, message) {
+            const step = document.getElementById(stepId);
+            step.className = `status ${status}`;
+            document.getElementById(`${stepId}-result`).textContent = message;
+        }
+
+        async function runTests() {
+            console.log('=== Starting Load Tests ===');
+
+            // Step 1: Session Storage
+            try {
+                const session = sessionStorage.getItem('user_session');
+                if (session) {
+                    const user = JSON.parse(session);
+                    updateStep('step1', 'success', 
+                        `✓ Session found\nUser: ${user.username}\nRole: ${user.role}\nFull Name: ${user.full_name}`);
+                } else {
+                    // Create a test session
+                    const testUser = {
+                        id: 'test-user',
+                        username: 'user',
+                        full_name: 'Test User',
+                        role: 'user',
+                        avatar_url: 'https://ui-avatars.com/api/?name=Test+User',
+                        last_login: new Date().toISOString()
+                    };
+                    sessionStorage.setItem('user_session', JSON.stringify(testUser));
+                    updateStep('step1', 'success', '✓ Created test session\nUser: user\nRole: user');
+                }
+            } catch (error) {
+                updateStep('step1', 'error', `✗ Error: ${error.message}\n${error.stack}`);
+                return;
+            }
+
+            // Step 2: Therapy Areas
+            try {
+                console.log('Fetching therapy areas...');
+                const response = await fetch('tables/therapy_areas?limit=100');
+                console.log('Response status:', response.status);
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                }
+                
+                const data = await response.json();
+                console.log('Therapy areas data:', data);
+                
+                updateStep('step2', 'success', 
+                    `✓ Loaded ${data.data ? data.data.length : 0} therapy areas\n` +
+                    `Total: ${data.total || 0}\n` +
+                    `First: ${data.data && data.data[0] ? data.data[0].therapy_name : 'N/A'}`);
+            } catch (error) {
+                updateStep('step2', 'error', `✗ Error: ${error.message}\n${error.stack}`);
+                return;
+            }
+
+            // Step 3: Market Data
+            try {
+                console.log('Fetching market data...');
+                const response = await fetch('tables/market_subsegments?limit=1000');
+                console.log('Response status:', response.status);
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                }
+                
+                const data = await response.json();
+                console.log('Market data:', data);
+                
+                const filtered = (data.data || []).filter(item => item.therapy_area === 'Cardiac/Cardiology');
+                
+                updateStep('step3', 'success', 
+                    `✓ Total records: ${data.data ? data.data.length : 0}\n` +
+                    `Cardiac/Cardiology: ${filtered.length}\n` +
+                    `Sample: ${filtered[0] ? JSON.stringify(filtered[0], null, 2) : 'N/A'}`);
+            } catch (error) {
+                updateStep('step3', 'error', `✗ Error: ${error.message}\n${error.stack}`);
+                return;
+            }
+
+            // Step 4: Chart.js
+            try {
+                if (typeof Chart !== 'undefined') {
+                    updateStep('step4', 'success', 
+                        `✓ Chart.js loaded\n` +
+                        `Version: ${Chart.version}\n` +
+                        `Ready to render charts`);
+                } else {
+                    updateStep('step4', 'error', '✗ Chart.js not loaded');
+                }
+            } catch (error) {
+                updateStep('step4', 'error', `✗ Error: ${error.message}\n${error.stack}`);
+            }
+
+            console.log('=== All Tests Complete ===');
+        }
+
+        // Run tests
+        window.addEventListener('load', () => {
+            console.log('Page loaded, starting tests in 100ms...');
+            setTimeout(runTests, 100);
+        });
+    </script>
+</body>
+</html>

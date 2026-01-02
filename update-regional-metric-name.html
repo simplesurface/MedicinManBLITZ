@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Update Regional Metric Name</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: #f3f4f6;
+            padding: 40px 20px;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        .card {
+            background: white;
+            border-radius: 8px;
+            padding: 32px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+        }
+
+        h1 {
+            font-size: 24px;
+            color: #111827;
+            margin-bottom: 8px;
+        }
+
+        .subtitle {
+            color: #6b7280;
+            margin-bottom: 32px;
+        }
+
+        .form-group {
+            margin-bottom: 24px;
+        }
+
+        label {
+            display: block;
+            font-size: 14px;
+            font-weight: 500;
+            color: #374151;
+            margin-bottom: 8px;
+        }
+
+        input {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid #d1d5db;
+            border-radius: 6px;
+            font-size: 14px;
+            transition: all 0.2s;
+        }
+
+        input:focus {
+            outline: none;
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+        }
+
+        .button {
+            background: #3b82f6;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .button:hover {
+            background: #2563eb;
+        }
+
+        .button:disabled {
+            background: #9ca3af;
+            cursor: not-allowed;
+        }
+
+        .status {
+            margin-top: 24px;
+            padding: 16px;
+            border-radius: 6px;
+            font-size: 14px;
+            display: none;
+        }
+
+        .status.success {
+            background: #d1fae5;
+            color: #065f46;
+            border: 1px solid #6ee7b7;
+            display: block;
+        }
+
+        .status.error {
+            background: #fee2e2;
+            color: #991b1b;
+            border: 1px solid #fca5a5;
+            display: block;
+        }
+
+        .status.info {
+            background: #dbeafe;
+            color: #1e40af;
+            border: 1px solid #93c5fd;
+            display: block;
+        }
+
+        .records-list {
+            margin-top: 16px;
+            max-height: 300px;
+            overflow-y: auto;
+            border: 1px solid #e5e7eb;
+            border-radius: 6px;
+            padding: 12px;
+        }
+
+        .record-item {
+            padding: 8px 12px;
+            background: #f9fafb;
+            border-radius: 4px;
+            margin-bottom: 8px;
+            font-size: 13px;
+            color: #4b5563;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="card">
+            <h1>Update Regional Metric Name</h1>
+            <p class="subtitle">Change "Premium Rx Share" to "Premium Rx %"</p>
+
+            <div class="form-group">
+                <label for="oldName">Current Metric Name</label>
+                <input type="text" id="oldName" value="Premium Rx Share">
+            </div>
+
+            <div class="form-group">
+                <label for="newName">New Metric Name</label>
+                <input type="text" id="newName" value="Premium Rx %">
+            </div>
+
+            <button class="button" id="updateBtn" onclick="updateMetricName()">Update Metric Name</button>
+
+            <div id="status" class="status"></div>
+        </div>
+    </div>
+
+    <script>
+        async function updateMetricName() {
+            const oldName = document.getElementById('oldName').value.trim();
+            const newName = document.getElementById('newName').value.trim();
+            const statusEl = document.getElementById('status');
+            const updateBtn = document.getElementById('updateBtn');
+
+            if (!oldName || !newName) {
+                showStatus('error', 'Please provide both old and new metric names');
+                return;
+            }
+
+            if (oldName === newName) {
+                showStatus('error', 'New name must be different from old name');
+                return;
+            }
+
+            updateBtn.disabled = true;
+            showStatus('info', 'Searching for records...');
+
+            try {
+                // Tables to search for metric names
+                const tablesToUpdate = ['regional_insights', 'rx_behavior_regional_data'];
+                let totalSuccessCount = 0;
+                let totalErrorCount = 0;
+                const allErrors = [];
+
+                for (const tableName of tablesToUpdate) {
+                    showStatus('info', `Searching in ${tableName}...`);
+
+                    // Step 1: Fetch all records from this table
+                    let allRecords = [];
+                    let page = 1;
+                    let hasMore = true;
+
+                    while (hasMore) {
+                        try {
+                            const response = await fetch(`tables/${tableName}?page=${page}&limit=100`);
+                            if (!response.ok) {
+                                console.warn(`Table ${tableName} may not exist or is empty`);
+                                hasMore = false;
+                                break;
+                            }
+                            const result = await response.json();
+                            allRecords = allRecords.concat(result.data || []);
+                            hasMore = result.data && result.data.length === 100;
+                            page++;
+                        } catch (e) {
+                            console.warn(`Error fetching from ${tableName}:`, e);
+                            hasMore = false;
+                        }
+                    }
+
+                    // Step 2: Filter records with the old metric name
+                    const recordsToUpdate = allRecords.filter(r => r.metric_name === oldName);
+
+                    if (recordsToUpdate.length === 0) {
+                        continue;
+                    }
+
+                    showStatus('info', `Found ${recordsToUpdate.length} records in ${tableName}. Updating...`);
+
+                    // Step 3: Update each record
+                    for (const record of recordsToUpdate) {
+                        try {
+                            const updateResponse = await fetch(`tables/${tableName}/${record.id}`, {
+                                method: 'PATCH',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify({ metric_name: newName })
+                            });
+
+                            if (updateResponse.ok) {
+                                totalSuccessCount++;
+                            } else {
+                                totalErrorCount++;
+                                allErrors.push(`${tableName}/${record.id}: ${updateResponse.statusText}`);
+                            }
+                        } catch (err) {
+                            totalErrorCount++;
+                            allErrors.push(`${tableName}/${record.id}: ${err.message}`);
+                        }
+                    }
+                }
+
+                // Step 4: Show results
+                if (totalSuccessCount === 0 && totalErrorCount === 0) {
+                    showStatus('info', `No records found with metric name "${oldName}" in any table`);
+                } else {
+                    let message = `✅ Successfully updated ${totalSuccessCount} records`;
+                    if (totalErrorCount > 0) {
+                        message += `\n❌ Failed to update ${totalErrorCount} records`;
+                        if (allErrors.length > 0) {
+                            message += '\n\nErrors:\n' + allErrors.slice(0, 5).join('\n');
+                            if (allErrors.length > 5) {
+                                message += `\n... and ${allErrors.length - 5} more errors`;
+                            }
+                        }
+                    }
+                    showStatus(totalErrorCount === 0 ? 'success' : 'error', message);
+                }
+
+            } catch (error) {
+                console.error('Update error:', error);
+                showStatus('error', `Error: ${error.message}`);
+            } finally {
+                updateBtn.disabled = false;
+            }
+        }
+
+        function showStatus(type, message) {
+            const statusEl = document.getElementById('status');
+            statusEl.className = `status ${type}`;
+            statusEl.textContent = message;
+            statusEl.style.whiteSpace = 'pre-wrap';
+        }
+    </script>
+</body>
+</html>

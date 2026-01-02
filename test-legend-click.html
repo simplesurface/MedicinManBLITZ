@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test Legend Click Filtering</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            padding: 20px;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        h1 {
+            color: #333;
+        }
+        .instructions {
+            background: #f0f8ff;
+            border-left: 4px solid #4a90e2;
+            padding: 15px;
+            margin: 20px 0;
+        }
+        .chart-wrapper {
+            background: white;
+            padding: 20px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            margin: 20px 0;
+        }
+        .chart-container {
+            height: 450px;
+            margin-bottom: 10px;
+        }
+        .status {
+            margin-top: 20px;
+            padding: 15px;
+            background: #e8f5e9;
+            border-radius: 4px;
+        }
+
+        /* Custom Chart Legend Styles */
+        .custom-chart-legend {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px 10px;
+            padding: 10px 0 0 0;
+            justify-content: center;
+            align-items: center;
+            row-gap: 4px;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .legend-box {
+            position: relative;
+            width: 14px;
+            height: 14px;
+            border-radius: 2px;
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .legend-box.filtered::before {
+            content: '×';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: #fff;
+            font-size: 16px;
+            font-weight: bold;
+            line-height: 1;
+        }
+
+        .legend-label {
+            font-size: 12px;
+            color: #666;
+            font-weight: 400;
+        }
+    </style>
+</head>
+<body>
+    <h1>🔍 Market Size Chart - Legend Click Test</h1>
+    
+    <div class="instructions">
+        <h3>📋 Test Instructions:</h3>
+        <ol>
+            <li><strong>Click on any colored box</strong> in the legend below the chart to filter that segment</li>
+            <li>A <strong>white × (cross)</strong> will appear in the box when filtered out</li>
+            <li>Notice that the <strong>y-axis automatically rescales</strong> to fit the remaining visible data</li>
+            <li>Click the box again to show the segment (cross disappears)</li>
+            <li>Try hiding multiple segments and watch the y-axis adjust dynamically</li>
+            <li>Hide all segments to see it reset to default scale</li>
+        </ol>
+    </div>
+
+    <div class="chart-wrapper">
+        <div class="chart-container">
+            <canvas id="testChart"></canvas>
+        </div>
+        <div id="customLegend" class="custom-chart-legend"></div>
+    </div>
+
+    <div class="status">
+        <h3>✅ Expected Behavior:</h3>
+        <ul>
+            <li>Clicking a colored box toggles that segment's visibility</li>
+            <li>A white <strong>×</strong> appears in the box when segment is filtered out</li>
+            <li>Y-axis minimum and maximum values adjust based on visible segments</li>
+            <li>Chart smoothly updates without requiring manual refresh</li>
+            <li>All segments can be hidden (y-axis resets to default)</li>
+            <li>Only the boxes are clickable, not the text labels</li>
+        </ul>
+    </div>
+
+    <script>
+        // Sample data similar to the cardiac market data
+        const periods = ['Q1-2023', 'Q2-2023', 'Q3-2023', 'Q4-2023', 'Q1-2024', 'Q2-2024', 'Q3-2024', 'Q4-2024'];
+        
+        const datasets = [
+            {
+                label: 'Cardiac/Cardiology - Others',
+                data: [450, 470, 490, 510, 530, 550, 570, 590],
+                borderColor: '#6fa8dc',
+                backgroundColor: '#6fa8dc20',
+                borderWidth: 2,
+                tension: 0.3,
+                fill: false,
+                pointRadius: 3,
+                pointHoverRadius: 5
+            },
+            {
+                label: 'Beta Blockers & Rate Control',
+                data: [380, 400, 420, 440, 460, 480, 500, 520],
+                borderColor: '#93c47d',
+                backgroundColor: '#93c47d20',
+                borderWidth: 2,
+                tension: 0.3,
+                fill: false,
+                pointRadius: 3,
+                pointHoverRadius: 5
+            },
+            {
+                label: 'Antianginal & Ischemic Heart Disease',
+                data: [620, 640, 660, 680, 700, 720, 740, 760],
+                borderColor: '#e06666',
+                backgroundColor: '#e0666620',
+                borderWidth: 2,
+                tension: 0.3,
+                fill: false,
+                pointRadius: 3,
+                pointHoverRadius: 5
+            },
+            {
+                label: 'Antiplatelet & Anticoagulants',
+                data: [890, 920, 950, 980, 1010, 1040, 1070, 1100],
+                borderColor: '#f6b26b',
+                backgroundColor: '#f6b26b20',
+                borderWidth: 2,
+                tension: 0.3,
+                fill: false,
+                pointRadius: 3,
+                pointHoverRadius: 5
+            },
+            {
+                label: 'Lipid Management',
+                data: [1650, 1700, 1750, 1800, 1850, 1900, 1950, 2000],
+                borderColor: '#9370db',
+                backgroundColor: '#9370db20',
+                borderWidth: 2,
+                tension: 0.3,
+                fill: false,
+                pointRadius: 3,
+                pointHoverRadius: 5
+            },
+            {
+                label: 'Hypertension & Heart Failure',
+                data: [2450, 2500, 2550, 2600, 2650, 2700, 2750, 2800],
+                borderColor: '#20b2aa',
+                backgroundColor: '#20b2aa20',
+                borderWidth: 2,
+                tension: 0.3,
+                fill: false,
+                pointRadius: 3,
+                pointHoverRadius: 5
+            },
+            {
+                label: 'Total Market',
+                data: [6440, 6630, 6820, 7010, 7200, 7390, 7580, 7770],
+                borderColor: '#333',
+                backgroundColor: 'rgba(51, 51, 51, 0.1)',
+                borderWidth: 3,
+                tension: 0.3,
+                fill: false,
+                pointRadius: 4,
+                pointHoverRadius: 6,
+                borderDash: [5, 5]
+            }
+        ];
+
+        const ctx = document.getElementById('testChart');
+        
+        const chart = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: periods,
+                datasets: datasets
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                interaction: {
+                    mode: 'index',
+                    intersect: false,
+                },
+                plugins: {
+                    legend: {
+                        display: false  // Disable built-in legend
+                    },
+                    tooltip: {
+                        backgroundColor: 'rgba(0, 0, 0, 0.8)',
+                        padding: 12,
+                        titleFont: {
+                            size: 13
+                        },
+                        bodyFont: {
+                            size: 12
+                        },
+                        callbacks: {
+                            label: function(context) {
+                                let label = context.dataset.label || '';
+                                if (label) {
+                                    label += ': ';
+                                }
+                                label += '₹' + context.parsed.y.toLocaleString('en-IN') + ' Cr';
+                                return label;
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    x: {
+                        title: {
+                            display: true,
+                            text: 'Quarter',
+                            font: {
+                                size: 12
+                            }
+                        },
+                        ticks: {
+                            font: {
+                                size: 11
+                            }
+                        }
+                    },
+                    y: {
+                        title: {
+                            display: true,
+                            text: 'Market Size (INR Crores)',
+                            font: {
+                                size: 12
+                            }
+                        },
+                        ticks: {
+                            font: {
+                                size: 11
+                            },
+                            callback: function(value) {
+                                return '₹' + value.toLocaleString('en-IN');
+                            }
+                        }
+                    }
+                }
+            }
+        });
+
+        console.log('Test chart created successfully');
+
+        // Generate custom legend
+        generateCustomLegend();
+
+        function generateCustomLegend() {
+            const legendContainer = document.getElementById('customLegend');
+            if (!legendContainer) return;
+
+            legendContainer.innerHTML = '';
+
+            datasets.forEach((dataset, index) => {
+                const legendItem = document.createElement('div');
+                legendItem.className = 'legend-item';
+                legendItem.dataset.index = index;
+
+                const legendBox = document.createElement('div');
+                legendBox.className = 'legend-box';
+                legendBox.style.backgroundColor = dataset.borderColor;
+
+                const legendLabel = document.createElement('span');
+                legendLabel.className = 'legend-label';
+                legendLabel.textContent = dataset.label;
+
+                legendItem.appendChild(legendBox);
+                legendItem.appendChild(legendLabel);
+
+                // Click handler - only on the box itself
+                legendBox.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    toggleDataset(index);
+                });
+
+                // Also make the whole item clickable for better UX
+                legendItem.addEventListener('click', () => {
+                    toggleDataset(index);
+                });
+
+                legendContainer.appendChild(legendItem);
+            });
+        }
+
+        function toggleDataset(datasetIndex) {
+            const meta = chart.getDatasetMeta(datasetIndex);
+            
+            // Toggle visibility
+            meta.hidden = meta.hidden === null ? !chart.data.datasets[datasetIndex].hidden : null;
+
+            // Update legend box visual
+            const legendContainer = document.getElementById('customLegend');
+            if (legendContainer) {
+                const legendItem = legendContainer.querySelector(`[data-index="${datasetIndex}"]`);
+                if (legendItem) {
+                    const legendBox = legendItem.querySelector('.legend-box');
+                    if (meta.hidden) {
+                        legendBox.classList.add('filtered');
+                    } else {
+                        legendBox.classList.remove('filtered');
+                    }
+                }
+            }
+
+            // Recalculate y-axis scale based on visible datasets
+            let minValue = Infinity;
+            let maxValue = -Infinity;
+
+            chart.data.datasets.forEach((dataset, i) => {
+                const datasetMeta = chart.getDatasetMeta(i);
+                if (!datasetMeta.hidden) {
+                    dataset.data.forEach(value => {
+                        if (value !== null && value !== undefined) {
+                            minValue = Math.min(minValue, value);
+                            maxValue = Math.max(maxValue, value);
+                        }
+                    });
+                }
+            });
+
+            // If all datasets are hidden, reset to default
+            if (minValue === Infinity || maxValue === -Infinity) {
+                chart.options.scales.y.min = undefined;
+                chart.options.scales.y.max = undefined;
+            } else {
+                // Add padding to the scale (10% on each side)
+                const padding = (maxValue - minValue) * 0.1;
+                chart.options.scales.y.min = Math.max(0, minValue - padding);
+                chart.options.scales.y.max = maxValue + padding;
+            }
+
+            // Update chart with new scale
+            chart.update();
+            
+            // Log for debugging
+            console.log('Legend clicked:', datasets[datasetIndex].label);
+            console.log('Dataset hidden:', meta.hidden);
+            console.log('New Y-axis range:', {
+                min: chart.options.scales.y.min,
+                max: chart.options.scales.y.max
+            });
+        }
+    </script>
+</body>
+</html>

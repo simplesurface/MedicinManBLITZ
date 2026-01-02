@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Test (No Auth)</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <div style="padding: 40px; background: #fff3cd; border-left: 4px solid #ffc107; margin: 20px;">
+        <h2>⚠️ Test Mode - Auth Bypassed</h2>
+        <p>This is a test version of dashboard.html with authentication bypassed to debug the loading issue.</p>
+        <p id="status">Initializing...</p>
+    </div>
+
+    <div class="container">
+        <!-- Market Snapshot Sidebar -->
+        <aside class="sidebar" id="marketSnapshot">
+            <div class="sidebar-header">
+                <h2>Market Snapshot</h2>
+            </div>
+            
+            <div class="chart-container">
+                <h3>Market Size and Growth</h3>
+                <div class="toggle-group">
+                    <button class="toggle-btn active" data-view="quarter" data-chart="marketSize">Quarterly</button>
+                    <button class="toggle-btn" data-view="year" data-chart="marketSize">Yearly</button>
+                </div>
+                <div id="marketSizeRange" class="data-range"></div>
+                <canvas id="marketSizeChart"></canvas>
+            </div>
+
+            <div class="chart-container">
+                <h3>Market Shares</h3>
+                <div class="toggle-group">
+                    <button class="toggle-btn active" data-view="quarter" data-chart="marketShare">Quarterly</button>
+                    <button class="toggle-btn" data-view="year" data-chart="marketShare">Yearly</button>
+                </div>
+                <div id="marketShareRange" class="data-range"></div>
+                <select id="periodFilter"></select>
+                <canvas id="marketShareChart"></canvas>
+            </div>
+        </aside>
+
+        <!-- Main Content Area -->
+        <main class="content">
+            <header class="header">
+                <div class="header-content">
+                    <h1 id="therapyTitle">Cardiac/Cardiology</h1>
+                </div>
+            </header>
+
+            <div class="tabs-container">
+                <div class="tabs">
+                    <button class="tab active" data-tab="reports">Reports</button>
+                    <button class="tab" data-tab="benchmarks">Benchmarks</button>
+                    <button class="tab" data-tab="hcp">HCP Database</button>
+                </div>
+
+                <!-- Reports Tab -->
+                <div id="reportsTab" class="tab-content active">
+                    <div id="reportLibrary" class="report-library">
+                        <p>Loading reports...</p>
+                    </div>
+                </div>
+
+                <!-- Benchmarks Tab -->
+                <div id="benchmarksTab" class="tab-content">
+                    <p>Loading benchmarks...</p>
+                </div>
+
+                <!-- HCP Database Tab -->
+                <div id="hcpTab" class="tab-content">
+                    <p>Loading HCP data...</p>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Scripts -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <script src="js/data.js"></script>
+    <script src="js/charts.js"></script>
+    
+    <script>
+        // Bypass authentication and initialize manually
+        console.log('=== Dashboard Test Mode ===');
+        
+        const updateStatus = (message) => {
+            document.getElementById('status').textContent = message;
+            console.log('Status:', message);
+        };
+
+        async function initializeTest() {
+            try {
+                updateStatus('Step 1: Loading therapy areas...');
+                const therapyResult = await API.getTherapyAreas();
+                AppState.therapyAreas = therapyResult.data || [];
+                console.log('✓ Loaded', AppState.therapyAreas.length, 'therapy areas');
+
+                updateStatus('Step 2: Loading market data...');
+                await AppState.loadTherapyData('Cardiac/Cardiology');
+                console.log('✓ Loaded therapy data');
+                
+                updateStatus('Step 3: Initializing charts...');
+                ChartManager.initialize();
+                console.log('✓ Charts initialized');
+
+                updateStatus('Step 4: Loading reports...');
+                const reportsResult = await API.getReports();
+                AppState.reportsData = reportsResult.data || [];
+                console.log('✓ Loaded', AppState.reportsData.length, 'reports');
+
+                updateStatus('✓ Dashboard initialized successfully!');
+                
+                // Render simple report list
+                const reportLibrary = document.getElementById('reportLibrary');
+                if (AppState.reportsData.length > 0) {
+                    reportLibrary.innerHTML = '<h2>Reports</h2>' + 
+                        AppState.reportsData.map(r => `<div class="report-card">
+                            <h3>${r.title}</h3>
+                            <p>${r.description || ''}</p>
+                        </div>`).join('');
+                } else {
+                    reportLibrary.innerHTML = '<p>No reports available</p>';
+                }
+
+            } catch (error) {
+                console.error('Initialization error:', error);
+                updateStatus('✗ Error: ' + error.message);
+                document.getElementById('status').style.background = '#f8d7da';
+                document.getElementById('status').style.borderLeftColor = '#dc3545';
+            }
+        }
+
+        // Start initialization after page load
+        window.addEventListener('load', () => {
+            console.log('Page loaded');
+            setTimeout(initializeTest, 100);
+        });
+    </script>
+</body>
+</html>

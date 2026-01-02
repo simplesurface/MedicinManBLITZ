@@ -1,0 +1,1803 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HCP Behavior Manager - Admin</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <style>
+        .loader {
+            border: 3px solid #f3f4f6;
+            border-top: 3px solid #3b82f6;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            display: inline-block;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        .tab-active {
+            border-bottom: 2px solid #2563eb;
+            color: #2563eb;
+            font-weight: 600;
+        }
+        .form-input {
+            @apply w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500;
+        }
+        .btn-primary {
+            @apply px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium;
+        }
+        .btn-secondary {
+            @apply px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors font-medium;
+        }
+        .btn-danger {
+            @apply px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors font-medium;
+        }
+        .card {
+            @apply bg-white rounded-lg shadow-sm border border-gray-200 p-6;
+        }
+        .status-indicator {
+            @apply inline-flex items-center gap-1 px-2 py-1 text-xs font-medium rounded-full;
+        }
+        .status-configured {
+            @apply bg-green-100 text-green-700;
+        }
+        .status-missing {
+            @apply bg-red-100 text-red-700;
+        }
+        .status-partial {
+            @apply bg-yellow-100 text-yellow-700;
+        }
+        .preview-chart {
+            height: 250px;
+            background: #f9fafb;
+            border-radius: 8px;
+            border: 1px dashed #d1d5db;
+        }
+        .color-swatch {
+            @apply w-8 h-8 rounded border border-gray-200 cursor-pointer;
+        }
+        .segment-item {
+            @apply border border-gray-200 rounded-lg p-4 bg-gray-50 hover:bg-white transition-colors;
+        }
+        .segment-item.editing {
+            @apply bg-blue-50 border-blue-300;
+        }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+    <!-- Header -->
+    <header class="bg-white shadow-sm border-b border-gray-200 sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center space-x-3">
+                    <i class="fas fa-user-md text-blue-600 text-2xl"></i>
+                    <div>
+                        <h1 class="text-2xl font-bold text-gray-900">HCP Behavior Manager</h1>
+                        <p class="text-sm text-gray-500">Manage HCP behavior analytics data by therapy area</p>
+                    </div>
+                </div>
+                <div class="flex items-center space-x-3">
+                    <a href="dashboard.html" class="btn-secondary flex items-center gap-2">
+                        <i class="fas fa-eye"></i>
+                        <span>Preview Dashboard</span>
+                    </a>
+                    <a href="admin-dashboard.html" class="btn-secondary flex items-center gap-2">
+                        <i class="fas fa-arrow-left"></i>
+                        <span>Admin Dashboard</span>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <!-- Alert Container -->
+        <div id="alertContainer" class="mb-6"></div>
+
+        <!-- Therapy Area Selector -->
+        <div class="card mb-6">
+            <div class="flex flex-wrap items-center justify-between gap-4">
+                <div class="flex items-center gap-4">
+                    <label class="font-medium text-gray-700">Therapy Area:</label>
+                    <select id="therapyAreaSelect" class="form-input w-64">
+                        <option value="">Select therapy area...</option>
+                    </select>
+                    <div id="dataStatusIndicator" class="hidden">
+                        <!-- Status will be populated dynamically -->
+                    </div>
+                </div>
+                <div class="flex items-center gap-3">
+                    <button onclick="RxBehaviorManager.copyFromTherapy()" class="btn-secondary" id="copyFromBtn" disabled>
+                        <i class="fas fa-copy mr-2"></i>Copy From...
+                    </button>
+                    <button onclick="RxBehaviorManager.exportTherapyData()" class="btn-secondary" id="exportBtn" disabled>
+                        <i class="fas fa-download mr-2"></i>Export JSON
+                    </button>
+                    <button onclick="RxBehaviorManager.importTherapyData()" class="btn-secondary">
+                        <i class="fas fa-upload mr-2"></i>Import JSON
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Loading State -->
+        <div id="loadingState" class="card text-center py-12 hidden">
+            <div class="loader mx-auto mb-4"></div>
+            <p class="text-gray-600">Loading HCP Behavior data...</p>
+        </div>
+
+        <!-- No Selection State -->
+        <div id="noSelectionState" class="card text-center py-12">
+            <i class="fas fa-hand-pointer text-gray-300 text-5xl mb-4"></i>
+            <h3 class="text-lg font-medium text-gray-700 mb-2">Select a Therapy Area</h3>
+            <p class="text-gray-500">Choose a therapy area from the dropdown above to view and edit HCP Behavior data.</p>
+        </div>
+
+        <!-- Data Editor (Hidden until therapy area selected) -->
+        <div id="dataEditor" class="hidden space-y-6">
+            <!-- Tab Navigation -->
+            <div class="card p-0">
+                <div class="border-b border-gray-200">
+                    <nav class="flex -mb-px">
+                        <button class="tab-btn tab-active px-6 py-4 text-sm font-medium border-b-2 transition-colors" data-tab="market-stats">
+                            <i class="fas fa-chart-bar mr-2"></i>Market Stats
+                        </button>
+                        <button class="tab-btn px-6 py-4 text-sm font-medium text-gray-500 hover:text-gray-700 border-b-2 border-transparent transition-colors" data-tab="segments">
+                            <i class="fas fa-users mr-2"></i>HCP Segments
+                        </button>
+                        <button class="tab-btn px-6 py-4 text-sm font-medium text-gray-500 hover:text-gray-700 border-b-2 border-transparent transition-colors" data-tab="decision-drivers">
+                            <i class="fas fa-compass mr-2"></i>Decision Drivers
+                        </button>
+                        <button class="tab-btn px-6 py-4 text-sm font-medium text-gray-500 hover:text-gray-700 border-b-2 border-transparent transition-colors" data-tab="regional">
+                            <i class="fas fa-map mr-2"></i>Regional Data
+                        </button>
+                    </nav>
+                </div>
+            </div>
+
+            <!-- Tab Content: Market Stats -->
+            <div id="tab-market-stats" class="tab-content card">
+                <div class="flex justify-between items-center mb-6">
+                    <div>
+                        <h2 class="text-lg font-semibold text-gray-900">Market Stats (Hero Cards)</h2>
+                        <p class="text-sm text-gray-500">Configure the 3 hero stat cards shown at the top of the HCP Behavior tab</p>
+                    </div>
+                    <button onclick="RxBehaviorManager.addMarketStat()" class="btn-primary">
+                        <i class="fas fa-plus mr-2"></i>Add Stat
+                    </button>
+                </div>
+                <div id="marketStatsContainer" class="space-y-4">
+                    <!-- Market stats will be rendered here -->
+                </div>
+            </div>
+
+            <!-- Tab Content: Segments -->
+            <div id="tab-segments" class="tab-content card hidden">
+                <div class="flex justify-between items-center mb-6">
+                    <div>
+                        <h2 class="text-lg font-semibold text-gray-900">HCP Segments</h2>
+                        <p class="text-sm text-gray-500">Configure healthcare provider segments for the bubble chart</p>
+                    </div>
+                    <button onclick="RxBehaviorManager.addSegment()" class="btn-primary">
+                        <i class="fas fa-plus mr-2"></i>Add Segment
+                    </button>
+                </div>
+                
+                <!-- Preview Chart -->
+                <div class="mb-6">
+                    <h3 class="text-sm font-medium text-gray-700 mb-2">Preview</h3>
+                    <div class="preview-chart flex items-center justify-center">
+                        <canvas id="segmentPreviewChart"></canvas>
+                    </div>
+                </div>
+
+                <div id="segmentsContainer" class="space-y-4">
+                    <!-- Segments will be rendered here -->
+                </div>
+            </div>
+
+            <!-- Tab Content: Decision Drivers -->
+            <div id="tab-decision-drivers" class="tab-content card hidden">
+                <div class="flex justify-between items-center mb-6">
+                    <div>
+                        <h2 class="text-lg font-semibold text-gray-900">Decision Drivers</h2>
+                        <p class="text-sm text-gray-500">Configure prescribing decision factors for the radar chart</p>
+                    </div>
+                    <button onclick="RxBehaviorManager.addDriver()" class="btn-primary">
+                        <i class="fas fa-plus mr-2"></i>Add Driver
+                    </button>
+                </div>
+
+                <!-- Preview Chart -->
+                <div class="mb-6">
+                    <h3 class="text-sm font-medium text-gray-700 mb-2">Preview</h3>
+                    <div class="preview-chart flex items-center justify-center">
+                        <canvas id="driversPreviewChart"></canvas>
+                    </div>
+                </div>
+
+                <div id="driversContainer" class="space-y-4">
+                    <!-- Drivers will be rendered here -->
+                </div>
+            </div>
+
+            <!-- Tab Content: Regional Data -->
+            <div id="tab-regional" class="tab-content card hidden">
+                <div class="flex justify-between items-center mb-6">
+                    <div>
+                        <h2 class="text-lg font-semibold text-gray-900">Regional Data</h2>
+                        <p class="text-sm text-gray-500">Configure regional prescribing intensity for the heatmap</p>
+                    </div>
+                    <div class="flex gap-2">
+                        <button onclick="RxBehaviorManager.addRegion()" class="btn-secondary">
+                            <i class="fas fa-plus mr-2"></i>Add Region
+                        </button>
+                        <button onclick="RxBehaviorManager.addMetric()" class="btn-primary">
+                            <i class="fas fa-plus mr-2"></i>Add Metric
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Heatmap Preview -->
+                <div class="mb-6">
+                    <h3 class="text-sm font-medium text-gray-700 mb-2">Preview</h3>
+                    <div id="regionalPreview" class="bg-gray-50 rounded-lg border border-gray-200 p-4">
+                        <!-- Heatmap preview will be rendered here -->
+                    </div>
+                </div>
+
+                <div id="regionalContainer">
+                    <!-- Regional data table will be rendered here -->
+                </div>
+            </div>
+
+            <!-- Save Actions -->
+            <div class="card flex justify-between items-center">
+                <div class="text-sm text-gray-500">
+                    <span id="lastSavedText">Not saved</span>
+                </div>
+                <div class="flex gap-3">
+                    <button onclick="RxBehaviorManager.resetChanges()" class="btn-secondary" id="resetBtn" disabled>
+                        <i class="fas fa-undo mr-2"></i>Reset Changes
+                    </button>
+                    <button onclick="RxBehaviorManager.deleteAllData()" class="btn-danger" id="deleteBtn" disabled>
+                        <i class="fas fa-trash mr-2"></i>Delete All Data
+                    </button>
+                    <button onclick="RxBehaviorManager.saveAllChanges()" class="btn-primary" id="saveBtn" disabled>
+                        <i class="fas fa-save mr-2"></i>Save All Changes
+                    </button>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Import JSON Modal -->
+    <div id="importModal" class="fixed inset-0 bg-black bg-opacity-50 hidden flex items-center justify-center z-50">
+        <div class="bg-white rounded-xl shadow-2xl max-w-2xl w-full mx-4 max-h-[90vh] overflow-y-auto">
+            <div class="p-6 border-b border-gray-200">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-xl font-semibold">Import Rx Behavior Data</h2>
+                    <button onclick="RxBehaviorManager.closeImportModal()" class="text-gray-400 hover:text-gray-600">
+                        <i class="fas fa-times text-xl"></i>
+                    </button>
+                </div>
+            </div>
+            <div class="p-6">
+                <div class="mb-6">
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Select Therapy Area</label>
+                    <select id="importTherapySelect" class="form-input">
+                        <option value="">Select therapy area...</option>
+                    </select>
+                </div>
+                <div class="mb-6">
+                    <label class="block text-sm font-medium text-gray-700 mb-2">JSON Data</label>
+                    <textarea id="importJsonData" class="form-input h-64 font-mono text-sm" placeholder="Paste JSON data here or drag & drop a JSON file..."></textarea>
+                </div>
+                <div class="mb-6 p-4 bg-gray-50 rounded-lg border border-gray-200">
+                    <div class="flex items-center gap-2 mb-2">
+                        <i class="fas fa-info-circle text-blue-500"></i>
+                        <span class="font-medium text-gray-700">Expected JSON Structure</span>
+                    </div>
+                    <pre class="text-xs text-gray-600 overflow-auto max-h-32">{
+  "marketStats": [...],
+  "segments": [...],
+  "decisionDrivers": [...],
+  "regionalData": [...]
+}</pre>
+                </div>
+            </div>
+            <div class="p-6 bg-gray-50 border-t border-gray-200 flex justify-end gap-3">
+                <button onclick="RxBehaviorManager.closeImportModal()" class="btn-secondary">Cancel</button>
+                <button onclick="RxBehaviorManager.processImport()" class="btn-primary">
+                    <i class="fas fa-upload mr-2"></i>Import Data
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Copy From Modal -->
+    <div id="copyModal" class="fixed inset-0 bg-black bg-opacity-50 hidden flex items-center justify-center z-50">
+        <div class="bg-white rounded-xl shadow-2xl max-w-md w-full mx-4">
+            <div class="p-6 border-b border-gray-200">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-xl font-semibold">Copy Data From Another Therapy Area</h2>
+                    <button onclick="RxBehaviorManager.closeCopyModal()" class="text-gray-400 hover:text-gray-600">
+                        <i class="fas fa-times text-xl"></i>
+                    </button>
+                </div>
+            </div>
+            <div class="p-6">
+                <p class="text-gray-600 mb-4">This will copy all Rx Behavior data from another therapy area to <strong id="copyTargetName"></strong>.</p>
+                <div class="mb-4">
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Copy from:</label>
+                    <select id="copySourceSelect" class="form-input">
+                        <option value="">Select source therapy area...</option>
+                    </select>
+                </div>
+                <div class="p-4 bg-yellow-50 rounded-lg border border-yellow-200">
+                    <div class="flex items-start gap-2">
+                        <i class="fas fa-exclamation-triangle text-yellow-500 mt-0.5"></i>
+                        <div class="text-sm text-yellow-700">
+                            <strong>Warning:</strong> This will replace any existing data for the target therapy area.
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="p-6 bg-gray-50 border-t border-gray-200 flex justify-end gap-3">
+                <button onclick="RxBehaviorManager.closeCopyModal()" class="btn-secondary">Cancel</button>
+                <button onclick="RxBehaviorManager.processCopy()" class="btn-primary">
+                    <i class="fas fa-copy mr-2"></i>Copy Data
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- File Input (Hidden) -->
+    <input type="file" id="fileInput" accept=".json" class="hidden" onchange="RxBehaviorManager.handleFileSelect(event)">
+
+    <script>
+    /**
+     * Rx Behavior Manager Module
+     * Admin interface for managing Rx Behavior data
+     */
+    const RxBehaviorManager = {
+        // State
+        state: {
+            therapyAreas: [],
+            currentTherapyArea: null,
+            originalData: null,
+            currentData: null,
+            hasUnsavedChanges: false,
+            therapyAreasWithData: []
+        },
+
+        // Preview charts
+        charts: {
+            segments: null,
+            drivers: null
+        },
+
+        // =====================================================
+        // INITIALIZATION
+        // =====================================================
+
+        async init() {
+            console.log('Initializing Rx Behavior Manager...');
+            
+            // Load therapy areas
+            await this.loadTherapyAreas();
+            
+            // Setup event listeners
+            this.setupEventListeners();
+            
+            console.log('Rx Behavior Manager initialized');
+        },
+
+        async loadTherapyAreas() {
+            try {
+                const response = await fetch('tables/therapy_areas?limit=100');
+                const result = await response.json();
+                this.state.therapyAreas = (result.data || []).sort((a, b) => 
+                    (a.display_order || 0) - (b.display_order || 0)
+                );
+
+                // Load list of therapy areas that have Rx Behavior data
+                const segmentsResponse = await fetch('tables/rx_behavior_segments?limit=100');
+                const segmentsResult = await segmentsResponse.json();
+                this.state.therapyAreasWithData = [...new Set(
+                    (segmentsResult.data || []).map(s => s.therapy_area)
+                )];
+
+                // Populate dropdown
+                const select = document.getElementById('therapyAreaSelect');
+                select.innerHTML = '<option value="">Select therapy area...</option>';
+                
+                this.state.therapyAreas.forEach(ta => {
+                    const hasData = this.state.therapyAreasWithData.includes(ta.therapy_name);
+                    const option = document.createElement('option');
+                    option.value = ta.therapy_name;
+                    option.textContent = `${ta.therapy_name}${hasData ? ' ✓' : ''}`;
+                    select.appendChild(option);
+                });
+
+                // Also populate import modal dropdown
+                const importSelect = document.getElementById('importTherapySelect');
+                importSelect.innerHTML = '<option value="">Select therapy area...</option>';
+                this.state.therapyAreas.forEach(ta => {
+                    const option = document.createElement('option');
+                    option.value = ta.therapy_name;
+                    option.textContent = ta.therapy_name;
+                    importSelect.appendChild(option);
+                });
+
+            } catch (error) {
+                console.error('Error loading therapy areas:', error);
+                this.showAlert('Error loading therapy areas', 'error');
+            }
+        },
+
+        setupEventListeners() {
+            // Therapy area selection
+            document.getElementById('therapyAreaSelect').addEventListener('change', (e) => {
+                this.selectTherapyArea(e.target.value);
+            });
+
+            // Tab navigation
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    this.switchTab(btn.dataset.tab);
+                });
+            });
+
+            // Warn before leaving with unsaved changes
+            window.addEventListener('beforeunload', (e) => {
+                if (this.state.hasUnsavedChanges) {
+                    e.preventDefault();
+                    e.returnValue = '';
+                }
+            });
+        },
+
+        // =====================================================
+        // THERAPY AREA SELECTION
+        // =====================================================
+
+        async selectTherapyArea(therapyArea) {
+            if (!therapyArea) {
+                this.showNoSelection();
+                return;
+            }
+
+            // Check for unsaved changes
+            if (this.state.hasUnsavedChanges) {
+                if (!confirm('You have unsaved changes. Discard them?')) {
+                    document.getElementById('therapyAreaSelect').value = this.state.currentTherapyArea || '';
+                    return;
+                }
+            }
+
+            this.state.currentTherapyArea = therapyArea;
+            
+            // Show loading
+            document.getElementById('noSelectionState').classList.add('hidden');
+            document.getElementById('loadingState').classList.remove('hidden');
+            document.getElementById('dataEditor').classList.add('hidden');
+
+            try {
+                // Load data for this therapy area
+                await this.loadTherapyData(therapyArea);
+                
+                // Show editor
+                document.getElementById('loadingState').classList.add('hidden');
+                document.getElementById('dataEditor').classList.remove('hidden');
+                
+                // Render all sections
+                this.renderMarketStats();
+                this.renderSegments();
+                this.renderDecisionDrivers();
+                this.renderRegionalData();
+                
+                // Update status indicator
+                this.updateStatusIndicator();
+                
+                // Enable buttons
+                document.getElementById('copyFromBtn').disabled = false;
+                document.getElementById('exportBtn').disabled = this.state.currentData === null;
+                document.getElementById('deleteBtn').disabled = this.state.currentData === null;
+
+            } catch (error) {
+                console.error('Error loading therapy data:', error);
+                this.showAlert('Error loading data: ' + error.message, 'error');
+                document.getElementById('loadingState').classList.add('hidden');
+                document.getElementById('noSelectionState').classList.remove('hidden');
+            }
+        },
+
+        async loadTherapyData(therapyArea) {
+            // Fetch all 4 data types in parallel
+            const [marketStats, segments, drivers, regional] = await Promise.all([
+                this.fetchTable('rx_behavior_market_stats', therapyArea),
+                this.fetchTable('rx_behavior_segments', therapyArea),
+                this.fetchTable('rx_behavior_decision_drivers', therapyArea),
+                this.fetchTable('rx_behavior_regional_data', therapyArea)
+            ]);
+
+            const hasAnyData = marketStats.length > 0 || segments.length > 0 || 
+                              drivers.length > 0 || regional.length > 0;
+
+            if (hasAnyData) {
+                this.state.currentData = {
+                    marketStats: marketStats,
+                    segments: segments,
+                    decisionDrivers: drivers,
+                    regionalData: regional
+                };
+            } else {
+                this.state.currentData = {
+                    marketStats: [],
+                    segments: [],
+                    decisionDrivers: [],
+                    regionalData: []
+                };
+            }
+
+            // Deep clone for original data comparison
+            this.state.originalData = JSON.parse(JSON.stringify(this.state.currentData));
+            this.state.hasUnsavedChanges = false;
+            this.updateSaveButtonState();
+        },
+
+        async fetchTable(tableName, therapyArea) {
+            try {
+                const response = await fetch(`tables/${tableName}?limit=200`);
+                const result = await response.json();
+                return (result.data || [])
+                    .filter(item => item.therapy_area?.toLowerCase() === therapyArea.toLowerCase())
+                    .sort((a, b) => (a.display_order || 0) - (b.display_order || 0));
+            } catch (error) {
+                console.error(`Error fetching ${tableName}:`, error);
+                return [];
+            }
+        },
+
+        showNoSelection() {
+            this.state.currentTherapyArea = null;
+            this.state.currentData = null;
+            document.getElementById('noSelectionState').classList.remove('hidden');
+            document.getElementById('loadingState').classList.add('hidden');
+            document.getElementById('dataEditor').classList.add('hidden');
+            document.getElementById('dataStatusIndicator').classList.add('hidden');
+            document.getElementById('copyFromBtn').disabled = true;
+            document.getElementById('exportBtn').disabled = true;
+            document.getElementById('deleteBtn').disabled = true;
+        },
+
+        // =====================================================
+        // TAB NAVIGATION
+        // =====================================================
+
+        switchTab(tabId) {
+            // Update tab buttons
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.remove('tab-active');
+                btn.classList.add('text-gray-500', 'border-transparent');
+            });
+            const activeBtn = document.querySelector(`[data-tab="${tabId}"]`);
+            if (activeBtn) {
+                activeBtn.classList.add('tab-active');
+                activeBtn.classList.remove('text-gray-500', 'border-transparent');
+            }
+
+            // Update tab content
+            document.querySelectorAll('.tab-content').forEach(content => {
+                content.classList.add('hidden');
+            });
+            const activeContent = document.getElementById(`tab-${tabId}`);
+            if (activeContent) {
+                activeContent.classList.remove('hidden');
+            }
+
+            // Update preview charts if needed
+            if (tabId === 'segments') {
+                setTimeout(() => this.updateSegmentPreview(), 100);
+            } else if (tabId === 'decision-drivers') {
+                setTimeout(() => this.updateDriversPreview(), 100);
+            }
+        },
+
+        // =====================================================
+        // MARKET STATS RENDERING
+        // =====================================================
+
+        renderMarketStats() {
+            const container = document.getElementById('marketStatsContainer');
+            const stats = this.state.currentData?.marketStats || [];
+
+            if (stats.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-8 text-gray-500">
+                        <i class="fas fa-chart-bar text-4xl mb-3 text-gray-300"></i>
+                        <p>No market stats configured. Click "Add Stat" to create one.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = stats.map((stat, index) => `
+                <div class="segment-item" data-index="${index}">
+                    <div class="flex items-start justify-between gap-4">
+                        <div class="flex-1 grid grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs font-medium text-gray-500 mb-1">Stat Key</label>
+                                <input type="text" class="form-input text-sm" value="${stat.stat_key || ''}" 
+                                    onchange="RxBehaviorManager.updateMarketStat(${index}, 'stat_key', this.value)">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-gray-500 mb-1">Label</label>
+                                <input type="text" class="form-input text-sm" value="${stat.stat_label || ''}" 
+                                    onchange="RxBehaviorManager.updateMarketStat(${index}, 'stat_label', this.value)">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-gray-500 mb-1">Value</label>
+                                <input type="text" class="form-input text-sm" value="${stat.stat_value || ''}" 
+                                    onchange="RxBehaviorManager.updateMarketStat(${index}, 'stat_value', this.value)">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-gray-500 mb-1">Color</label>
+                                <select class="form-input text-sm" onchange="RxBehaviorManager.updateMarketStat(${index}, 'color_class', this.value)">
+                                    <option value="blue" ${stat.color_class === 'blue' ? 'selected' : ''}>Blue</option>
+                                    <option value="teal" ${stat.color_class === 'teal' ? 'selected' : ''}>Teal</option>
+                                    <option value="orange" ${stat.color_class === 'orange' ? 'selected' : ''}>Orange</option>
+                                    <option value="purple" ${stat.color_class === 'purple' ? 'selected' : ''}>Purple</option>
+                                    <option value="green" ${stat.color_class === 'green' ? 'selected' : ''}>Green</option>
+                                </select>
+                            </div>
+                            <div class="col-span-2">
+                                <label class="block text-xs font-medium text-gray-500 mb-1">Description</label>
+                                <input type="text" class="form-input text-sm" value="${stat.stat_description || ''}" 
+                                    onchange="RxBehaviorManager.updateMarketStat(${index}, 'stat_description', this.value)">
+                            </div>
+                        </div>
+                        <button onclick="RxBehaviorManager.removeMarketStat(${index})" class="text-red-500 hover:text-red-700 p-2">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        },
+
+        addMarketStat() {
+            if (!this.state.currentData) return;
+            
+            const newStat = {
+                therapy_area: this.state.currentTherapyArea,
+                stat_key: 'new_stat',
+                stat_label: 'NEW STAT',
+                stat_value: '--',
+                stat_description: 'Description here',
+                color_class: 'blue',
+                display_order: this.state.currentData.marketStats.length + 1
+            };
+            
+            this.state.currentData.marketStats.push(newStat);
+            this.markAsChanged();
+            this.renderMarketStats();
+        },
+
+        updateMarketStat(index, field, value) {
+            if (!this.state.currentData?.marketStats[index]) return;
+            this.state.currentData.marketStats[index][field] = value;
+            this.markAsChanged();
+        },
+
+        removeMarketStat(index) {
+            if (!confirm('Remove this market stat?')) return;
+            this.state.currentData.marketStats.splice(index, 1);
+            this.markAsChanged();
+            this.renderMarketStats();
+        },
+
+        // =====================================================
+        // SEGMENTS RENDERING
+        // =====================================================
+
+        renderSegments() {
+            const container = document.getElementById('segmentsContainer');
+            const segments = this.state.currentData?.segments || [];
+
+            if (segments.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-8 text-gray-500">
+                        <i class="fas fa-users text-4xl mb-3 text-gray-300"></i>
+                        <p>No segments configured. Click "Add Segment" to create one.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = segments.map((seg, index) => `
+                <div class="segment-item" data-index="${index}">
+                    <div class="flex items-start justify-between gap-4 mb-4">
+                        <div class="flex items-center gap-3">
+                            <div class="w-10 h-10 rounded-full flex items-center justify-center text-white" style="background: ${seg.color_hex || '#6b7280'}">
+                                <i class="fas ${seg.icon_class || 'fa-user'}"></i>
+                            </div>
+                            <div>
+                                <div class="font-medium">${seg.segment_name || 'Unnamed'}</div>
+                                <div class="text-sm text-gray-500">${seg.segment_id || ''}</div>
+                            </div>
+                        </div>
+                        <button onclick="RxBehaviorManager.removeSegment(${index})" class="text-red-500 hover:text-red-700 p-2">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </div>
+                    <div class="grid grid-cols-3 gap-4 mb-4">
+                        <div>
+                            <label class="block text-xs font-medium text-gray-500 mb-1">Segment ID</label>
+                            <input type="text" class="form-input text-sm" value="${seg.segment_id || ''}" 
+                                onchange="RxBehaviorManager.updateSegment(${index}, 'segment_id', this.value)">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-gray-500 mb-1">Name</label>
+                            <input type="text" class="form-input text-sm" value="${seg.segment_name || ''}" 
+                                onchange="RxBehaviorManager.updateSegment(${index}, 'segment_name', this.value)">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-gray-500 mb-1">Short Name</label>
+                            <input type="text" class="form-input text-sm" value="${seg.short_name || ''}" 
+                                onchange="RxBehaviorManager.updateSegment(${index}, 'short_name', this.value)">
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-4 gap-4 mb-4">
+                        <div>
+                            <label class="block text-xs font-medium text-gray-500 mb-1">Patient Vol/Day</label>
+                            <input type="number" class="form-input text-sm" value="${seg.patient_volume || 0}" 
+                                onchange="RxBehaviorManager.updateSegment(${index}, 'patient_volume', parseInt(this.value))">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-gray-500 mb-1">Influence Score</label>
+                            <input type="number" class="form-input text-sm" value="${seg.influence_score || 0}" min="0" max="100"
+                                onchange="RxBehaviorManager.updateSegment(${index}, 'influence_score', parseInt(this.value))">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-gray-500 mb-1">Generic %</label>
+                            <input type="number" class="form-input text-sm" value="${seg.generic_usage || 0}" min="0" max="100"
+                                onchange="RxBehaviorManager.updateSegment(${index}, 'generic_usage', parseInt(this.value))">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-gray-500 mb-1">Market Impact</label>
+                            <input type="number" class="form-input text-sm" value="${seg.market_impact || 0}" 
+                                onchange="RxBehaviorManager.updateSegment(${index}, 'market_impact', parseInt(this.value))">
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-3 gap-4 mb-4">
+                        <div>
+                            <label class="block text-xs font-medium text-gray-500 mb-1">Icon Class</label>
+                            <input type="text" class="form-input text-sm" value="${seg.icon_class || ''}" placeholder="fa-user-md"
+                                onchange="RxBehaviorManager.updateSegment(${index}, 'icon_class', this.value)">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-gray-500 mb-1">Color (Hex)</label>
+                            <div class="flex gap-2">
+                                <input type="color" class="h-10 w-10 rounded cursor-pointer" value="${seg.color_hex || '#6b7280'}" 
+                                    onchange="RxBehaviorManager.updateSegmentColor(${index}, this.value)">
+                                <input type="text" class="form-input text-sm flex-1" value="${seg.color_hex || ''}" 
+                                    onchange="RxBehaviorManager.updateSegmentColor(${index}, this.value)">
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-gray-500 mb-1">Top Driver</label>
+                            <input type="text" class="form-input text-sm" value="${seg.top_driver || ''}" 
+                                onchange="RxBehaviorManager.updateSegment(${index}, 'top_driver', this.value)">
+                        </div>
+                    </div>
+                    <div class="mb-4">
+                        <label class="block text-xs font-medium text-gray-500 mb-1">Description</label>
+                        <input type="text" class="form-input text-sm" value="${seg.description || ''}" 
+                            onchange="RxBehaviorManager.updateSegment(${index}, 'description', this.value)">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-gray-500 mb-1">Characteristics (comma-separated)</label>
+                        <textarea class="form-input text-sm" rows="2" 
+                            onchange="RxBehaviorManager.updateSegment(${index}, 'characteristics', this.value.split(',').map(s => s.trim()).filter(s => s))"
+                        >${(seg.characteristics || []).join(', ')}</textarea>
+                    </div>
+                </div>
+            `).join('');
+
+            this.updateSegmentPreview();
+        },
+
+        addSegment() {
+            if (!this.state.currentData) return;
+            
+            const colors = ['#2c5aa0', '#f59e0b', '#14b8a6', '#8b5cf6', '#ef4444', '#10b981'];
+            const colorIndex = this.state.currentData.segments.length % colors.length;
+            const color = colors[colorIndex];
+            
+            const newSegment = {
+                therapy_area: this.state.currentTherapyArea,
+                segment_id: `segment-${Date.now()}`,
+                segment_name: 'New Segment',
+                short_name: 'New',
+                icon_class: 'fa-user',
+                patient_volume: 50,
+                influence_score: 50,
+                generic_usage: 50,
+                market_impact: 25,
+                color_hex: color,
+                color_rgba: this.hexToRgba(color, 0.7),
+                description: 'Description here',
+                top_driver: 'Top driver here',
+                characteristics: [],
+                display_order: this.state.currentData.segments.length + 1
+            };
+            
+            this.state.currentData.segments.push(newSegment);
+            this.markAsChanged();
+            this.renderSegments();
+        },
+
+        updateSegment(index, field, value) {
+            if (!this.state.currentData?.segments[index]) return;
+            this.state.currentData.segments[index][field] = value;
+            this.markAsChanged();
+            
+            // Update preview for visual fields
+            if (['patient_volume', 'influence_score', 'market_impact', 'color_hex', 'short_name'].includes(field)) {
+                this.updateSegmentPreview();
+            }
+        },
+
+        updateSegmentColor(index, hexColor) {
+            if (!this.state.currentData?.segments[index]) return;
+            this.state.currentData.segments[index].color_hex = hexColor;
+            this.state.currentData.segments[index].color_rgba = this.hexToRgba(hexColor, 0.7);
+            this.markAsChanged();
+            this.renderSegments();
+        },
+
+        removeSegment(index) {
+            if (!confirm('Remove this segment?')) return;
+            this.state.currentData.segments.splice(index, 1);
+            this.markAsChanged();
+            this.renderSegments();
+        },
+
+        hexToRgba(hex, alpha) {
+            const r = parseInt(hex.slice(1, 3), 16);
+            const g = parseInt(hex.slice(3, 5), 16);
+            const b = parseInt(hex.slice(5, 7), 16);
+            return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+        },
+
+        updateSegmentPreview() {
+            const canvas = document.getElementById('segmentPreviewChart');
+            if (!canvas) return;
+
+            const segments = this.state.currentData?.segments || [];
+            
+            if (this.charts.segments) {
+                this.charts.segments.destroy();
+            }
+
+            if (segments.length === 0) {
+                canvas.parentElement.innerHTML = '<p class="text-gray-400 text-sm">Add segments to see preview</p>';
+                return;
+            }
+
+            // Ensure canvas is available
+            if (!canvas.getContext) return;
+
+            this.charts.segments = new Chart(canvas, {
+                type: 'bubble',
+                data: {
+                    datasets: segments.map(seg => ({
+                        label: seg.short_name || seg.segment_name,
+                        data: [{
+                            x: seg.patient_volume || 0,
+                            y: seg.influence_score || 0,
+                            r: Math.sqrt(seg.market_impact || 10) * 3
+                        }],
+                        backgroundColor: seg.color_rgba || 'rgba(100,100,100,0.5)',
+                        borderColor: seg.color_hex || '#666',
+                        borderWidth: 2
+                    }))
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: true, position: 'bottom', labels: { boxWidth: 12, font: { size: 10 } } }
+                    },
+                    scales: {
+                        x: { min: 0, max: 100, title: { display: true, text: 'Patient Volume', font: { size: 10 } } },
+                        y: { min: 0, max: 100, title: { display: true, text: 'Influence Score', font: { size: 10 } } }
+                    }
+                }
+            });
+        },
+
+        // =====================================================
+        // DECISION DRIVERS RENDERING
+        // =====================================================
+
+        renderDecisionDrivers() {
+            const container = document.getElementById('driversContainer');
+            const drivers = this.state.currentData?.decisionDrivers || [];
+
+            if (drivers.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-8 text-gray-500">
+                        <i class="fas fa-compass text-4xl mb-3 text-gray-300"></i>
+                        <p>No decision drivers configured. Click "Add Driver" to create one.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = `
+                <div class="overflow-x-auto">
+                    <table class="w-full">
+                        <thead>
+                            <tr class="border-b border-gray-200">
+                                <th class="text-left py-3 px-4 text-sm font-medium text-gray-700">Driver Name</th>
+                                <th class="text-center py-3 px-4 text-sm font-medium text-gray-700" style="width: 150px">Specialist Score</th>
+                                <th class="text-center py-3 px-4 text-sm font-medium text-gray-700" style="width: 150px">GP Score</th>
+                                <th class="text-center py-3 px-4 text-sm font-medium text-gray-700" style="width: 80px">Order</th>
+                                <th class="text-center py-3 px-4" style="width: 60px"></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${drivers.map((driver, index) => `
+                                <tr class="border-b border-gray-100 hover:bg-gray-50">
+                                    <td class="py-3 px-4">
+                                        <input type="text" class="form-input text-sm" value="${driver.driver_name || ''}" 
+                                            onchange="RxBehaviorManager.updateDriver(${index}, 'driver_name', this.value)">
+                                    </td>
+                                    <td class="py-3 px-4">
+                                        <div class="flex items-center gap-2">
+                                            <input type="range" min="0" max="100" value="${driver.specialist_score || 0}" 
+                                                class="flex-1"
+                                                oninput="this.nextElementSibling.value = this.value; RxBehaviorManager.updateDriver(${index}, 'specialist_score', parseInt(this.value))">
+                                            <input type="number" min="0" max="100" value="${driver.specialist_score || 0}" 
+                                                class="w-14 form-input text-sm text-center"
+                                                onchange="this.previousElementSibling.value = this.value; RxBehaviorManager.updateDriver(${index}, 'specialist_score', parseInt(this.value))">
+                                        </div>
+                                    </td>
+                                    <td class="py-3 px-4">
+                                        <div class="flex items-center gap-2">
+                                            <input type="range" min="0" max="100" value="${driver.gp_score || 0}" 
+                                                class="flex-1"
+                                                oninput="this.nextElementSibling.value = this.value; RxBehaviorManager.updateDriver(${index}, 'gp_score', parseInt(this.value))">
+                                            <input type="number" min="0" max="100" value="${driver.gp_score || 0}" 
+                                                class="w-14 form-input text-sm text-center"
+                                                onchange="this.previousElementSibling.value = this.value; RxBehaviorManager.updateDriver(${index}, 'gp_score', parseInt(this.value))">
+                                        </div>
+                                    </td>
+                                    <td class="py-3 px-4 text-center">
+                                        <input type="number" class="form-input text-sm text-center w-16" value="${driver.display_order || index + 1}" 
+                                            onchange="RxBehaviorManager.updateDriver(${index}, 'display_order', parseInt(this.value))">
+                                    </td>
+                                    <td class="py-3 px-4 text-center">
+                                        <button onclick="RxBehaviorManager.removeDriver(${index})" class="text-red-500 hover:text-red-700">
+                                            <i class="fas fa-trash"></i>
+                                        </button>
+                                    </td>
+                                </tr>
+                            `).join('')}
+                        </tbody>
+                    </table>
+                </div>
+            `;
+
+            this.updateDriversPreview();
+        },
+
+        addDriver() {
+            if (!this.state.currentData) return;
+            
+            const newDriver = {
+                therapy_area: this.state.currentTherapyArea,
+                driver_name: 'New Driver',
+                specialist_score: 50,
+                gp_score: 50,
+                display_order: this.state.currentData.decisionDrivers.length + 1
+            };
+            
+            this.state.currentData.decisionDrivers.push(newDriver);
+            this.markAsChanged();
+            this.renderDecisionDrivers();
+        },
+
+        updateDriver(index, field, value) {
+            if (!this.state.currentData?.decisionDrivers[index]) return;
+            this.state.currentData.decisionDrivers[index][field] = value;
+            this.markAsChanged();
+            this.updateDriversPreview();
+        },
+
+        removeDriver(index) {
+            if (!confirm('Remove this driver?')) return;
+            this.state.currentData.decisionDrivers.splice(index, 1);
+            this.markAsChanged();
+            this.renderDecisionDrivers();
+        },
+
+        updateDriversPreview() {
+            const canvas = document.getElementById('driversPreviewChart');
+            if (!canvas) return;
+
+            const drivers = this.state.currentData?.decisionDrivers || [];
+            
+            if (this.charts.drivers) {
+                this.charts.drivers.destroy();
+            }
+
+            if (drivers.length === 0) {
+                canvas.parentElement.innerHTML = '<p class="text-gray-400 text-sm">Add drivers to see preview</p>';
+                return;
+            }
+
+            if (!canvas.getContext) return;
+
+            this.charts.drivers = new Chart(canvas, {
+                type: 'radar',
+                data: {
+                    labels: drivers.map(d => d.driver_name),
+                    datasets: [
+                        {
+                            label: 'Specialists',
+                            data: drivers.map(d => d.specialist_score),
+                            backgroundColor: 'rgba(44, 90, 160, 0.2)',
+                            borderColor: '#2c5aa0',
+                            borderWidth: 2
+                        },
+                        {
+                            label: 'GPs',
+                            data: drivers.map(d => d.gp_score),
+                            backgroundColor: 'rgba(20, 184, 166, 0.2)',
+                            borderColor: '#14b8a6',
+                            borderWidth: 2
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: true, position: 'bottom', labels: { boxWidth: 12, font: { size: 10 } } }
+                    },
+                    scales: {
+                        r: { min: 0, max: 100, ticks: { stepSize: 20, font: { size: 8 } } }
+                    }
+                }
+            });
+        },
+
+        // =====================================================
+        // REGIONAL DATA RENDERING
+        // =====================================================
+
+        renderRegionalData() {
+            const container = document.getElementById('regionalContainer');
+            const data = this.state.currentData?.regionalData || [];
+
+            // Get unique regions and metrics
+            const regions = [...new Set(data.map(d => d.region))];
+            const metrics = [...new Set(data.map(d => d.metric_name))];
+
+            if (regions.length === 0 || metrics.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-8 text-gray-500">
+                        <i class="fas fa-map text-4xl mb-3 text-gray-300"></i>
+                        <p>No regional data configured. Add regions and metrics to get started.</p>
+                    </div>
+                `;
+                this.renderRegionalPreview();
+                return;
+            }
+
+            // Build editable table
+            container.innerHTML = `
+                <div class="overflow-x-auto">
+                    <table class="w-full border-collapse">
+                        <thead>
+                            <tr class="bg-gray-100">
+                                <th class="border border-gray-200 p-3 text-left font-medium text-gray-700">Metric</th>
+                                ${regions.map(r => `
+                                    <th class="border border-gray-200 p-3 text-center font-medium text-gray-700">
+                                        ${r}
+                                        <button onclick="RxBehaviorManager.removeRegion('${r}')" class="ml-2 text-red-400 hover:text-red-600 text-xs">
+                                            <i class="fas fa-times"></i>
+                                        </button>
+                                    </th>
+                                `).join('')}
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${metrics.map(metric => `
+                                <tr>
+                                    <td class="border border-gray-200 p-3 bg-gray-50 font-medium">
+                                        ${metric}
+                                        <button onclick="RxBehaviorManager.removeMetric('${metric}')" class="ml-2 text-red-400 hover:text-red-600 text-xs">
+                                            <i class="fas fa-times"></i>
+                                        </button>
+                                    </td>
+                                    ${regions.map(region => {
+                                        const record = data.find(d => d.region === region && d.metric_name === metric);
+                                        const value = record?.metric_value || 0;
+                                        const trend = record?.trend_indicator || '';
+                                        const insight = record?.insight_text || '';
+                                        return `
+                                            <td class="border border-gray-200 p-2">
+                                                <div class="space-y-2">
+                                                    <input type="number" min="0" max="100" class="form-input text-sm text-center w-full" 
+                                                        value="${value}" placeholder="Value"
+                                                        onchange="RxBehaviorManager.updateRegionalCell('${region}', '${metric}', 'metric_value', parseInt(this.value))">
+                                                    <input type="text" class="form-input text-xs text-center w-full" 
+                                                        value="${trend}" placeholder="Trend (+5%, -3%)"
+                                                        onchange="RxBehaviorManager.updateRegionalCell('${region}', '${metric}', 'trend_indicator', this.value)">
+                                                    <input type="text" class="form-input text-xs w-full" 
+                                                        value="${insight}" placeholder="Insight text..."
+                                                        onchange="RxBehaviorManager.updateRegionalCell('${region}', '${metric}', 'insight_text', this.value)">
+                                                </div>
+                                            </td>
+                                        `;
+                                    }).join('')}
+                                </tr>
+                            `).join('')}
+                        </tbody>
+                    </table>
+                </div>
+            `;
+
+            this.renderRegionalPreview();
+        },
+
+        addRegion() {
+            const regionName = prompt('Enter region name (e.g., North, South, West, East):');
+            if (!regionName || !regionName.trim()) return;
+
+            const region = regionName.trim();
+            const data = this.state.currentData?.regionalData || [];
+            
+            // Check if region already exists
+            if (data.some(d => d.region.toLowerCase() === region.toLowerCase())) {
+                this.showAlert('Region already exists', 'warning');
+                return;
+            }
+
+            // Get existing metrics
+            const metrics = [...new Set(data.map(d => d.metric_name))];
+            
+            if (metrics.length === 0) {
+                // Add default metrics if none exist
+                const defaultMetrics = ['Diagnostic Use', 'Generic Vol', 'Premium Rx %'];
+                defaultMetrics.forEach((metric, idx) => {
+                    this.state.currentData.regionalData.push({
+                        therapy_area: this.state.currentTherapyArea,
+                        region: region,
+                        metric_name: metric,
+                        metric_value: 50,
+                        trend_indicator: '',
+                        insight_text: '',
+                        display_order: (data.length + idx + 1)
+                    });
+                });
+            } else {
+                // Add new region with existing metrics
+                metrics.forEach((metric, idx) => {
+                    this.state.currentData.regionalData.push({
+                        therapy_area: this.state.currentTherapyArea,
+                        region: region,
+                        metric_name: metric,
+                        metric_value: 50,
+                        trend_indicator: '',
+                        insight_text: '',
+                        display_order: (data.length + idx + 1)
+                    });
+                });
+            }
+
+            this.markAsChanged();
+            this.renderRegionalData();
+        },
+
+        addMetric() {
+            const metricName = prompt('Enter metric name (e.g., Diagnostic Use, Generic Vol):');
+            if (!metricName || !metricName.trim()) return;
+
+            const metric = metricName.trim();
+            const data = this.state.currentData?.regionalData || [];
+            
+            // Check if metric already exists
+            if (data.some(d => d.metric_name.toLowerCase() === metric.toLowerCase())) {
+                this.showAlert('Metric already exists', 'warning');
+                return;
+            }
+
+            // Get existing regions
+            const regions = [...new Set(data.map(d => d.region))];
+            
+            if (regions.length === 0) {
+                // Add default regions if none exist
+                const defaultRegions = ['North', 'South', 'West', 'East'];
+                defaultRegions.forEach((region, idx) => {
+                    this.state.currentData.regionalData.push({
+                        therapy_area: this.state.currentTherapyArea,
+                        region: region,
+                        metric_name: metric,
+                        metric_value: 50,
+                        trend_indicator: '',
+                        insight_text: '',
+                        display_order: (data.length + idx + 1)
+                    });
+                });
+            } else {
+                // Add new metric with existing regions
+                regions.forEach((region, idx) => {
+                    this.state.currentData.regionalData.push({
+                        therapy_area: this.state.currentTherapyArea,
+                        region: region,
+                        metric_name: metric,
+                        metric_value: 50,
+                        trend_indicator: '',
+                        insight_text: '',
+                        display_order: (data.length + idx + 1)
+                    });
+                });
+            }
+
+            this.markAsChanged();
+            this.renderRegionalData();
+        },
+
+        removeRegion(region) {
+            if (!confirm(`Remove region "${region}" and all its data?`)) return;
+            this.state.currentData.regionalData = this.state.currentData.regionalData.filter(d => d.region !== region);
+            this.markAsChanged();
+            this.renderRegionalData();
+        },
+
+        removeMetric(metric) {
+            if (!confirm(`Remove metric "${metric}" and all its data?`)) return;
+            this.state.currentData.regionalData = this.state.currentData.regionalData.filter(d => d.metric_name !== metric);
+            this.markAsChanged();
+            this.renderRegionalData();
+        },
+
+        updateRegionalCell(region, metric, field, value) {
+            const data = this.state.currentData?.regionalData || [];
+            const record = data.find(d => d.region === region && d.metric_name === metric);
+            
+            if (record) {
+                record[field] = value;
+            } else {
+                // Create new record
+                this.state.currentData.regionalData.push({
+                    therapy_area: this.state.currentTherapyArea,
+                    region: region,
+                    metric_name: metric,
+                    [field]: value,
+                    display_order: data.length + 1
+                });
+            }
+            
+            this.markAsChanged();
+            this.renderRegionalPreview();
+        },
+
+        renderRegionalPreview() {
+            const container = document.getElementById('regionalPreview');
+            if (!container) return;
+
+            const data = this.state.currentData?.regionalData || [];
+            const regions = [...new Set(data.map(d => d.region))];
+            const metrics = [...new Set(data.map(d => d.metric_name))];
+
+            if (regions.length === 0 || metrics.length === 0) {
+                container.innerHTML = '<p class="text-gray-400 text-sm text-center py-4">Add regions and metrics to see preview</p>';
+                return;
+            }
+
+            const getIntensity = (value) => {
+                if (value >= 85) return '#1e40af';
+                if (value >= 70) return '#2563eb';
+                if (value >= 55) return '#3b82f6';
+                if (value >= 40) return '#60a5fa';
+                if (value >= 25) return '#93c5fd';
+                return '#dbeafe';
+            };
+
+            const getTextColor = (value) => value >= 55 ? '#fff' : '#1e40af';
+
+            container.innerHTML = `
+                <div class="overflow-x-auto">
+                    <table class="w-full border-collapse text-sm">
+                        <thead>
+                            <tr>
+                                <th class="p-2"></th>
+                                ${regions.map(r => `<th class="p-2 text-center font-medium text-gray-600">${r}</th>`).join('')}
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${metrics.map(metric => `
+                                <tr>
+                                    <td class="p-2 font-medium text-gray-700">${metric}</td>
+                                    ${regions.map(region => {
+                                        const record = data.find(d => d.region === region && d.metric_name === metric);
+                                        const value = record?.metric_value || 0;
+                                        const trend = record?.trend_indicator || '';
+                                        return `
+                                            <td class="p-2 text-center rounded" style="background: ${getIntensity(value)}; color: ${getTextColor(value)}">
+                                                ${value}${trend ? ` <span class="text-xs opacity-75">${trend}</span>` : ''}
+                                            </td>
+                                        `;
+                                    }).join('')}
+                                </tr>
+                            `).join('')}
+                        </tbody>
+                    </table>
+                </div>
+            `;
+        },
+
+        // =====================================================
+        // SAVE/RESET/DELETE OPERATIONS
+        // =====================================================
+
+        markAsChanged() {
+            this.state.hasUnsavedChanges = true;
+            this.updateSaveButtonState();
+        },
+
+        updateSaveButtonState() {
+            const saveBtn = document.getElementById('saveBtn');
+            const resetBtn = document.getElementById('resetBtn');
+            
+            if (saveBtn) saveBtn.disabled = !this.state.hasUnsavedChanges;
+            if (resetBtn) resetBtn.disabled = !this.state.hasUnsavedChanges;
+            
+            const lastSavedText = document.getElementById('lastSavedText');
+            if (lastSavedText) {
+                lastSavedText.textContent = this.state.hasUnsavedChanges ? 'Unsaved changes' : 'All changes saved';
+                lastSavedText.className = this.state.hasUnsavedChanges ? 'text-sm text-yellow-600 font-medium' : 'text-sm text-gray-500';
+            }
+        },
+
+        async saveAllChanges() {
+            if (!this.state.currentTherapyArea || !this.state.currentData) return;
+
+            const saveBtn = document.getElementById('saveBtn');
+            saveBtn.disabled = true;
+            saveBtn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i>Saving...';
+
+            try {
+                const therapyArea = this.state.currentTherapyArea;
+                
+                // Delete existing data first
+                await this.deleteExistingData(therapyArea);
+                
+                // Insert new data
+                await this.insertData('rx_behavior_market_stats', this.state.currentData.marketStats.map((item, idx) => ({
+                    ...item,
+                    therapy_area: therapyArea,
+                    display_order: idx + 1,
+                    last_updated: new Date().toISOString()
+                })));
+
+                await this.insertData('rx_behavior_segments', this.state.currentData.segments.map((item, idx) => ({
+                    ...item,
+                    therapy_area: therapyArea,
+                    display_order: idx + 1,
+                    last_updated: new Date().toISOString()
+                })));
+
+                await this.insertData('rx_behavior_decision_drivers', this.state.currentData.decisionDrivers.map((item, idx) => ({
+                    ...item,
+                    therapy_area: therapyArea,
+                    display_order: item.display_order || idx + 1,
+                    last_updated: new Date().toISOString()
+                })));
+
+                await this.insertData('rx_behavior_regional_data', this.state.currentData.regionalData.map((item, idx) => ({
+                    ...item,
+                    therapy_area: therapyArea,
+                    display_order: item.display_order || idx + 1,
+                    last_updated: new Date().toISOString()
+                })));
+
+                // Update original data reference
+                this.state.originalData = JSON.parse(JSON.stringify(this.state.currentData));
+                this.state.hasUnsavedChanges = false;
+                this.updateSaveButtonState();
+                
+                // Update therapy areas with data list
+                if (!this.state.therapyAreasWithData.includes(therapyArea)) {
+                    this.state.therapyAreasWithData.push(therapyArea);
+                }
+                
+                this.updateStatusIndicator();
+                this.showAlert('All changes saved successfully!', 'success');
+
+            } catch (error) {
+                console.error('Error saving data:', error);
+                this.showAlert('Error saving data: ' + error.message, 'error');
+            }
+
+            saveBtn.disabled = false;
+            saveBtn.innerHTML = '<i class="fas fa-save mr-2"></i>Save All Changes';
+        },
+
+        async deleteExistingData(therapyArea) {
+            const tables = [
+                'rx_behavior_market_stats',
+                'rx_behavior_segments',
+                'rx_behavior_decision_drivers',
+                'rx_behavior_regional_data'
+            ];
+
+            for (const table of tables) {
+                // Fetch existing records
+                const response = await fetch(`tables/${table}?limit=200`);
+                const result = await response.json();
+                const records = (result.data || []).filter(
+                    item => item.therapy_area?.toLowerCase() === therapyArea.toLowerCase()
+                );
+
+                // Delete each record
+                for (const record of records) {
+                    await fetch(`tables/${table}/${record.id}`, { method: 'DELETE' });
+                }
+            }
+        },
+
+        async insertData(tableName, records) {
+            for (const record of records) {
+                // Remove id field to let the API generate new ones
+                const { id, ...data } = record;
+                
+                await fetch(`tables/${tableName}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+            }
+        },
+
+        resetChanges() {
+            if (!confirm('Discard all unsaved changes?')) return;
+            
+            this.state.currentData = JSON.parse(JSON.stringify(this.state.originalData));
+            this.state.hasUnsavedChanges = false;
+            this.updateSaveButtonState();
+            
+            this.renderMarketStats();
+            this.renderSegments();
+            this.renderDecisionDrivers();
+            this.renderRegionalData();
+            
+            this.showAlert('Changes discarded', 'info');
+        },
+
+        async deleteAllData() {
+            if (!this.state.currentTherapyArea) return;
+            
+            const confirmText = `DELETE ALL Rx Behavior data for "${this.state.currentTherapyArea}"`;
+            const userInput = prompt(`This action cannot be undone.\n\nType "${confirmText}" to confirm:`);
+            
+            if (userInput !== confirmText) {
+                this.showAlert('Deletion cancelled', 'info');
+                return;
+            }
+
+            try {
+                await this.deleteExistingData(this.state.currentTherapyArea);
+                
+                // Clear current data
+                this.state.currentData = {
+                    marketStats: [],
+                    segments: [],
+                    decisionDrivers: [],
+                    regionalData: []
+                };
+                this.state.originalData = JSON.parse(JSON.stringify(this.state.currentData));
+                this.state.hasUnsavedChanges = false;
+                
+                // Remove from therapy areas with data
+                const idx = this.state.therapyAreasWithData.indexOf(this.state.currentTherapyArea);
+                if (idx > -1) this.state.therapyAreasWithData.splice(idx, 1);
+                
+                this.updateStatusIndicator();
+                this.updateSaveButtonState();
+                
+                this.renderMarketStats();
+                this.renderSegments();
+                this.renderDecisionDrivers();
+                this.renderRegionalData();
+                
+                document.getElementById('deleteBtn').disabled = true;
+                document.getElementById('exportBtn').disabled = true;
+                
+                this.showAlert('All data deleted', 'success');
+                
+            } catch (error) {
+                console.error('Error deleting data:', error);
+                this.showAlert('Error deleting data: ' + error.message, 'error');
+            }
+        },
+
+        // =====================================================
+        // IMPORT/EXPORT
+        // =====================================================
+
+        exportTherapyData() {
+            if (!this.state.currentData || !this.state.currentTherapyArea) return;
+
+            const exportData = {
+                therapyArea: this.state.currentTherapyArea,
+                exportedAt: new Date().toISOString(),
+                marketStats: this.state.currentData.marketStats,
+                segments: this.state.currentData.segments,
+                decisionDrivers: this.state.currentData.decisionDrivers,
+                regionalData: this.state.currentData.regionalData
+            };
+
+            const blob = new Blob([JSON.stringify(exportData, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `rx-behavior-${this.state.currentTherapyArea.replace(/[^a-z0-9]/gi, '_')}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+            
+            this.showAlert('Data exported successfully', 'success');
+        },
+
+        importTherapyData() {
+            document.getElementById('importModal').classList.remove('hidden');
+            document.getElementById('importTherapySelect').value = this.state.currentTherapyArea || '';
+        },
+
+        closeImportModal() {
+            document.getElementById('importModal').classList.add('hidden');
+            document.getElementById('importJsonData').value = '';
+        },
+
+        handleFileSelect(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                document.getElementById('importJsonData').value = e.target.result;
+            };
+            reader.readAsText(file);
+        },
+
+        async processImport() {
+            const therapyArea = document.getElementById('importTherapySelect').value;
+            const jsonText = document.getElementById('importJsonData').value;
+
+            if (!therapyArea) {
+                this.showAlert('Please select a therapy area', 'warning');
+                return;
+            }
+
+            if (!jsonText.trim()) {
+                this.showAlert('Please provide JSON data', 'warning');
+                return;
+            }
+
+            try {
+                const data = JSON.parse(jsonText);
+                
+                // Validate structure
+                if (!data.marketStats && !data.segments && !data.decisionDrivers && !data.regionalData) {
+                    throw new Error('Invalid JSON structure. Expected marketStats, segments, decisionDrivers, or regionalData.');
+                }
+
+                // Set therapy area for all records
+                const setTherapyArea = (records) => records.map(r => ({ ...r, therapy_area: therapyArea }));
+
+                // Delete existing data
+                await this.deleteExistingData(therapyArea);
+
+                // Insert new data
+                if (data.marketStats?.length > 0) {
+                    await this.insertData('rx_behavior_market_stats', setTherapyArea(data.marketStats));
+                }
+                if (data.segments?.length > 0) {
+                    await this.insertData('rx_behavior_segments', setTherapyArea(data.segments));
+                }
+                if (data.decisionDrivers?.length > 0) {
+                    await this.insertData('rx_behavior_decision_drivers', setTherapyArea(data.decisionDrivers));
+                }
+                if (data.regionalData?.length > 0) {
+                    await this.insertData('rx_behavior_regional_data', setTherapyArea(data.regionalData));
+                }
+
+                this.closeImportModal();
+                
+                // Refresh if this is the current therapy area
+                if (therapyArea === this.state.currentTherapyArea) {
+                    await this.selectTherapyArea(therapyArea);
+                }
+                
+                // Update therapy areas with data
+                if (!this.state.therapyAreasWithData.includes(therapyArea)) {
+                    this.state.therapyAreasWithData.push(therapyArea);
+                }
+                
+                this.showAlert(`Data imported successfully for ${therapyArea}`, 'success');
+
+            } catch (error) {
+                console.error('Import error:', error);
+                this.showAlert('Import error: ' + error.message, 'error');
+            }
+        },
+
+        // =====================================================
+        // COPY FROM THERAPY
+        // =====================================================
+
+        copyFromTherapy() {
+            if (!this.state.currentTherapyArea) return;
+            
+            // Populate source dropdown
+            const select = document.getElementById('copySourceSelect');
+            select.innerHTML = '<option value="">Select source therapy area...</option>';
+            
+            this.state.therapyAreasWithData.forEach(ta => {
+                if (ta !== this.state.currentTherapyArea) {
+                    const option = document.createElement('option');
+                    option.value = ta;
+                    option.textContent = ta;
+                    select.appendChild(option);
+                }
+            });
+
+            document.getElementById('copyTargetName').textContent = this.state.currentTherapyArea;
+            document.getElementById('copyModal').classList.remove('hidden');
+        },
+
+        closeCopyModal() {
+            document.getElementById('copyModal').classList.add('hidden');
+        },
+
+        async processCopy() {
+            const sourceTherapy = document.getElementById('copySourceSelect').value;
+            const targetTherapy = this.state.currentTherapyArea;
+
+            if (!sourceTherapy) {
+                this.showAlert('Please select a source therapy area', 'warning');
+                return;
+            }
+
+            try {
+                // Fetch source data
+                const [marketStats, segments, drivers, regional] = await Promise.all([
+                    this.fetchTable('rx_behavior_market_stats', sourceTherapy),
+                    this.fetchTable('rx_behavior_segments', sourceTherapy),
+                    this.fetchTable('rx_behavior_decision_drivers', sourceTherapy),
+                    this.fetchTable('rx_behavior_regional_data', sourceTherapy)
+                ]);
+
+                // Delete existing target data
+                await this.deleteExistingData(targetTherapy);
+
+                // Set target therapy area for all records
+                const setTarget = (records) => records.map(r => ({ ...r, therapy_area: targetTherapy }));
+
+                // Insert copied data
+                await this.insertData('rx_behavior_market_stats', setTarget(marketStats));
+                await this.insertData('rx_behavior_segments', setTarget(segments));
+                await this.insertData('rx_behavior_decision_drivers', setTarget(drivers));
+                await this.insertData('rx_behavior_regional_data', setTarget(regional));
+
+                this.closeCopyModal();
+                
+                // Reload current therapy area
+                await this.selectTherapyArea(targetTherapy);
+                
+                this.showAlert(`Data copied from ${sourceTherapy} to ${targetTherapy}`, 'success');
+
+            } catch (error) {
+                console.error('Copy error:', error);
+                this.showAlert('Copy error: ' + error.message, 'error');
+            }
+        },
+
+        // =====================================================
+        // STATUS INDICATOR
+        // =====================================================
+
+        updateStatusIndicator() {
+            const container = document.getElementById('dataStatusIndicator');
+            if (!container) return;
+
+            const data = this.state.currentData;
+            const hasMarketStats = data?.marketStats?.length > 0;
+            const hasSegments = data?.segments?.length > 0;
+            const hasDrivers = data?.decisionDrivers?.length > 0;
+            const hasRegional = data?.regionalData?.length > 0;
+
+            const allConfigured = hasMarketStats && hasSegments && hasDrivers && hasRegional;
+            const noneConfigured = !hasMarketStats && !hasSegments && !hasDrivers && !hasRegional;
+
+            let statusClass, statusIcon, statusText;
+            
+            if (allConfigured) {
+                statusClass = 'status-configured';
+                statusIcon = 'fa-check-circle';
+                statusText = 'Fully Configured';
+            } else if (noneConfigured) {
+                statusClass = 'status-missing';
+                statusIcon = 'fa-times-circle';
+                statusText = 'Not Configured';
+            } else {
+                statusClass = 'status-partial';
+                statusIcon = 'fa-exclamation-circle';
+                statusText = 'Partially Configured';
+            }
+
+            container.innerHTML = `
+                <span class="status-indicator ${statusClass}">
+                    <i class="fas ${statusIcon}"></i>
+                    ${statusText}
+                </span>
+            `;
+            container.classList.remove('hidden');
+        },
+
+        // =====================================================
+        // ALERTS
+        // =====================================================
+
+        showAlert(message, type = 'info') {
+            const container = document.getElementById('alertContainer');
+            const colors = {
+                success: 'bg-green-50 border-green-200 text-green-700',
+                error: 'bg-red-50 border-red-200 text-red-700',
+                warning: 'bg-yellow-50 border-yellow-200 text-yellow-700',
+                info: 'bg-blue-50 border-blue-200 text-blue-700'
+            };
+            const icons = {
+                success: 'fa-check-circle',
+                error: 'fa-times-circle',
+                warning: 'fa-exclamation-circle',
+                info: 'fa-info-circle'
+            };
+
+            const alert = document.createElement('div');
+            alert.className = `p-4 rounded-lg border ${colors[type]} flex items-center gap-3 animate-fade-in`;
+            alert.innerHTML = `
+                <i class="fas ${icons[type]}"></i>
+                <span>${message}</span>
+                <button onclick="this.parentElement.remove()" class="ml-auto opacity-50 hover:opacity-100">
+                    <i class="fas fa-times"></i>
+                </button>
+            `;
+
+            container.appendChild(alert);
+
+            // Auto-remove after 5 seconds
+            setTimeout(() => alert.remove(), 5000);
+        }
+    };
+
+    // Initialize on page load
+    document.addEventListener('DOMContentLoaded', () => {
+        RxBehaviorManager.init();
+    });
+    </script>
+</body>
+</html>

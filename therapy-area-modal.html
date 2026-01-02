@@ -1,0 +1,914 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Therapy Area Management</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css">
+    <style>
+        .modal-overlay {
+            background: rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(4px);
+        }
+        .modal-enter {
+            animation: modalEnter 0.3s ease-out;
+        }
+        @keyframes modalEnter {
+            from {
+                opacity: 0;
+                transform: scale(0.95);
+            }
+            to {
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
+        .stat-card {
+            transition: all 0.2s;
+        }
+        .stat-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+        .loader {
+            border: 3px solid #f3f4f6;
+            border-top: 3px solid #3b82f6;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+        }
+        .loader-small {
+            width: 20px;
+            height: 20px;
+            border-width: 2px;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        .progress-bar {
+            transition: width 0.3s ease;
+        }
+        
+        /* Drag and Drop Styles */
+        .therapy-card {
+            transition: all 0.2s ease;
+            cursor: grab;
+            user-select: none;
+        }
+        .therapy-card:active {
+            cursor: grabbing;
+        }
+        .therapy-card.dragging {
+            opacity: 0.5;
+            transform: scale(1.02);
+            box-shadow: 0 10px 40px rgba(0,0,0,0.15);
+            z-index: 100;
+        }
+        .therapy-card.drag-over {
+            border-color: #3b82f6;
+            border-width: 2px;
+            border-style: dashed;
+            background-color: #eff6ff;
+        }
+        .drag-handle {
+            cursor: grab;
+            color: #9ca3af;
+            transition: color 0.2s;
+        }
+        .drag-handle:hover {
+            color: #6b7280;
+        }
+        .drag-handle:active {
+            cursor: grabbing;
+        }
+        .order-badge {
+            min-width: 28px;
+            height: 28px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 600;
+            font-size: 12px;
+        }
+        .reorder-mode .therapy-card {
+            border-left: 4px solid #3b82f6;
+        }
+        .drop-indicator {
+            height: 4px;
+            background: #3b82f6;
+            border-radius: 2px;
+            margin: -2px 0;
+            opacity: 0;
+            transition: opacity 0.2s;
+        }
+        .drop-indicator.visible {
+            opacity: 1;
+        }
+    </style>
+</head>
+<body class="bg-gray-50">
+    <!-- Progress Modal -->
+    <div id="progressModal" class="hidden fixed inset-0 bg-black bg-opacity-50 items-center justify-center z-50" style="display: none;">
+        <div class="bg-white rounded-lg shadow-xl p-6 max-w-md w-full mx-4 modal-enter">
+            <div class="text-center mb-4">
+                <div class="loader inline-block mb-3"></div>
+                <h3 class="text-lg font-semibold text-gray-900" id="progressTitle">Processing...</h3>
+                <p class="text-sm text-gray-600 mt-2" id="progressMessage">Please wait</p>
+            </div>
+            <div class="mb-4">
+                <div class="bg-gray-200 rounded-full h-3 overflow-hidden">
+                    <div id="progressBar" class="progress-bar bg-blue-600 h-full" style="width: 0%"></div>
+                </div>
+                <p class="text-sm text-gray-600 text-center mt-2" id="progressStats">0 records processed</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Container -->
+    <div class="min-h-screen py-8">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <!-- Header -->
+            <div class="mb-8">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h1 class="text-3xl font-bold text-gray-900">Therapy Area Management</h1>
+                        <p class="mt-2 text-sm text-gray-600">Manage therapy areas and their associated data across the platform</p>
+                    </div>
+                    <a href="admin-dashboard.html" class="px-4 py-2 bg-gray-600 text-white rounded-lg hover:bg-gray-700 transition-colors">
+                        <i class="fas fa-arrow-left mr-2"></i>Back to Dashboard
+                    </a>
+                </div>
+            </div>
+
+            <!-- Alert Messages -->
+            <div id="alertContainer" class="mb-6"></div>
+
+            <!-- Quick Actions -->
+            <div class="bg-white rounded-lg shadow-sm border border-gray-200 mb-6 p-6">
+                <div class="flex items-center justify-between flex-wrap gap-4">
+                    <div>
+                        <h2 class="text-lg font-semibold text-gray-900">Quick Actions</h2>
+                        <p class="text-sm text-gray-600 mt-1">Add new therapy areas to expand your platform coverage</p>
+                    </div>
+                    <div class="flex gap-3">
+                        <button onclick="openAddModal()" class="px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium">
+                            <i class="fas fa-plus mr-2"></i>Add New Therapy Area
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Therapy Areas List -->
+            <div class="bg-white rounded-lg shadow-sm border border-gray-200">
+                <div class="px-6 py-4 border-b border-gray-200 flex items-center justify-between flex-wrap gap-3">
+                    <div class="flex items-center gap-4">
+                        <h2 class="text-lg font-semibold text-gray-900">All Therapy Areas</h2>
+                        <span id="reorderHint" class="text-sm text-gray-500 hidden">
+                            <i class="fas fa-info-circle mr-1"></i>
+                            Drag to reorder • Changes save automatically
+                        </span>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <button onclick="toggleReorderMode()" id="reorderBtn" class="px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors text-sm">
+                            <i class="fas fa-sort mr-2"></i>Reorder
+                        </button>
+                        <button onclick="refreshTherapyAreas()" class="text-sm text-blue-600 hover:text-blue-700">
+                            <i class="fas fa-sync-alt mr-1"></i>Refresh
+                        </button>
+                    </div>
+                </div>
+                <div id="therapyAreasContainer" class="p-6">
+                    <!-- Therapy areas will be loaded here -->
+                    <div class="flex justify-center py-12">
+                        <div class="loader"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add/Edit Therapy Area Modal -->
+    <div id="therapyAreaModal" class="hidden fixed inset-0 modal-overlay items-center justify-center z-40" style="display: none;">
+        <div class="bg-white rounded-lg shadow-xl max-w-2xl w-full mx-4 modal-enter">
+            <!-- Modal Header -->
+            <div class="px-6 py-4 border-b border-gray-200 flex items-center justify-between">
+                <h3 class="text-xl font-semibold text-gray-900" id="modalTitle">Add New Therapy Area</h3>
+                <button onclick="closeModal()" class="text-gray-400 hover:text-gray-600">
+                    <i class="fas fa-times text-xl"></i>
+                </button>
+            </div>
+
+            <!-- Modal Body -->
+            <div class="p-6">
+                <form id="therapyAreaForm">
+                    <input type="hidden" id="therapyAreaId" value="">
+                    <input type="hidden" id="therapyAreaOldName" value="">
+                    
+                    <div class="mb-6">
+                        <label class="block text-sm font-medium text-gray-700 mb-2">
+                            Therapy Area Name <span class="text-red-500">*</span>
+                        </label>
+                        <input 
+                            type="text" 
+                            id="therapyAreaName" 
+                            class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                            placeholder="e.g., Oncology, Diabetes, Respiratory"
+                            required
+                        >
+                        <p class="mt-2 text-sm text-gray-500">
+                            <i class="fas fa-info-circle mr-1"></i>
+                            Letters, numbers, spaces, slashes, hyphens, and ampersands only (3-100 characters)
+                        </p>
+                        <p id="nameError" class="mt-2 text-sm text-red-600 hidden"></p>
+                    </div>
+
+                    <div class="bg-yellow-50 border-l-4 border-yellow-400 p-4 mb-6">
+                        <div class="flex">
+                            <i class="fas fa-exclamation-triangle text-yellow-400 mt-0.5"></i>
+                            <div class="ml-3">
+                                <p class="text-sm text-yellow-700">
+                                    <strong>Important:</strong> New therapy areas will appear in all dropdowns across the platform. 
+                                    Existing therapy areas can be edited, but name changes will update all associated data records.
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Modal Footer -->
+            <div class="px-6 py-4 bg-gray-50 border-t border-gray-200 flex items-center justify-end space-x-3">
+                <button onclick="closeModal()" class="px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors">
+                    Cancel
+                </button>
+                <button onclick="saveTherapyArea()" id="saveButton" class="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium">
+                    <i class="fas fa-save mr-2"></i>Save Therapy Area
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Delete Confirmation Modal -->
+    <div id="deleteModal" class="hidden fixed inset-0 modal-overlay items-center justify-center z-40" style="display: none;">
+        <div class="bg-white rounded-lg shadow-xl max-w-xl w-full mx-4 modal-enter">
+            <!-- Modal Header -->
+            <div class="px-6 py-4 border-b border-gray-200">
+                <h3 class="text-xl font-semibold text-red-600">
+                    <i class="fas fa-exclamation-triangle mr-2"></i>Confirm Deletion
+                </h3>
+            </div>
+
+            <!-- Modal Body -->
+            <div class="p-6">
+                <p class="text-gray-700 mb-4">
+                    You are about to delete <strong id="deleteTherapyAreaName"></strong>
+                </p>
+
+                <div class="bg-red-50 border-l-4 border-red-500 p-4 mb-4">
+                    <p class="text-sm text-red-700 mb-2">
+                        <strong>Warning:</strong> This therapy area has associated data:
+                    </p>
+                    <div id="deleteStats" class="text-sm text-red-700">
+                        <!-- Stats will be loaded here -->
+                    </div>
+                </div>
+
+                <div class="mb-4">
+                    <label class="flex items-start space-x-3">
+                        <input type="checkbox" id="deleteDataCheckbox" class="mt-1 rounded text-red-600 focus:ring-2 focus:ring-red-500">
+                        <span class="text-sm text-gray-700">
+                            <strong>Also delete all associated data</strong> (market data, benchmarks, HCP locations, etc.)
+                            <br>
+                            <span class="text-red-600">Warning: This action cannot be undone!</span>
+                        </span>
+                    </label>
+                </div>
+
+                <div class="mb-4">
+                    <label class="flex items-center space-x-2">
+                        <input type="checkbox" id="confirmDeleteCheckbox" class="rounded text-red-600 focus:ring-2 focus:ring-red-500">
+                        <span class="text-sm text-gray-700">I understand this action is permanent</span>
+                    </label>
+                </div>
+
+                <input type="hidden" id="deleteTherapyAreaId" value="">
+            </div>
+
+            <!-- Modal Footer -->
+            <div class="px-6 py-4 bg-gray-50 border-t border-gray-200 flex items-center justify-end space-x-3">
+                <button onclick="closeDeleteModal()" class="px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors">
+                    Cancel
+                </button>
+                <button onclick="confirmDelete()" id="deleteButton" class="px-6 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors font-medium">
+                    <i class="fas fa-trash-alt mr-2"></i>Delete Therapy Area
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- JavaScript -->
+    <script src="js/therapy-area-manager.js"></script>
+    <script>
+        // State
+        let reorderMode = false;
+        let draggedItem = null;
+        let therapyAreasList = [];
+
+        // Initialize on page load
+        document.addEventListener('DOMContentLoaded', async function() {
+            await TherapyAreaManager.initialize();
+            await loadTherapyAreas();
+        });
+
+        /**
+         * Toggle reorder mode
+         */
+        function toggleReorderMode() {
+            reorderMode = !reorderMode;
+            const btn = document.getElementById('reorderBtn');
+            const hint = document.getElementById('reorderHint');
+            const container = document.getElementById('therapyAreasContainer');
+            
+            if (reorderMode) {
+                btn.innerHTML = '<i class="fas fa-check mr-2"></i>Done Reordering';
+                btn.classList.remove('border-gray-300', 'text-gray-700');
+                btn.classList.add('bg-blue-600', 'text-white', 'border-blue-600');
+                hint.classList.remove('hidden');
+                container.classList.add('reorder-mode');
+            } else {
+                btn.innerHTML = '<i class="fas fa-sort mr-2"></i>Reorder';
+                btn.classList.add('border-gray-300', 'text-gray-700');
+                btn.classList.remove('bg-blue-600', 'text-white', 'border-blue-600');
+                hint.classList.add('hidden');
+                container.classList.remove('reorder-mode');
+            }
+            
+            // Re-render to show/hide drag handles
+            renderTherapyAreas();
+        }
+
+        /**
+         * Load and display all therapy areas
+         */
+        async function loadTherapyAreas() {
+            const container = document.getElementById('therapyAreasContainer');
+            container.innerHTML = '<div class="flex justify-center py-12"><div class="loader"></div></div>';
+
+            try {
+                // Load with sort by display_order
+                const response = await fetch('tables/therapy_areas?limit=100&sort=display_order');
+                const data = await response.json();
+                therapyAreasList = data.data || [];
+                
+                // Sort by display_order (nulls last), then by name
+                therapyAreasList.sort((a, b) => {
+                    const orderA = a.display_order ?? 9999;
+                    const orderB = b.display_order ?? 9999;
+                    if (orderA !== orderB) return orderA - orderB;
+                    return (a.therapy_name || '').localeCompare(b.therapy_name || '');
+                });
+                
+                // Update TherapyAreaManager's cache
+                TherapyAreaManager.currentTherapyAreas = therapyAreasList;
+
+                if (therapyAreasList.length === 0) {
+                    container.innerHTML = `
+                        <div class="text-center py-12">
+                            <i class="fas fa-inbox text-gray-300 text-5xl mb-4"></i>
+                            <p class="text-gray-500">No therapy areas found. Add your first one!</p>
+                        </div>
+                    `;
+                    return;
+                }
+
+                renderTherapyAreas();
+
+                // Load stats for each therapy area in parallel
+                therapyAreasList.forEach(async (ta) => {
+                    try {
+                        const stats = await TherapyAreaManager.getTherapyAreaStats(ta.therapy_name);
+                        updateTherapyAreaStats(ta.id, ta.therapy_name, stats);
+                    } catch (error) {
+                        console.error(`Error loading stats for ${ta.therapy_name}:`, error);
+                    }
+                });
+
+            } catch (error) {
+                console.error('Error loading therapy areas:', error);
+                showAlert('Failed to load therapy areas: ' + error.message, 'error');
+                container.innerHTML = `
+                    <div class="text-center py-12">
+                        <i class="fas fa-exclamation-triangle text-red-400 text-5xl mb-4"></i>
+                        <p class="text-red-600">Error loading therapy areas</p>
+                        <button onclick="loadTherapyAreas()" class="mt-4 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700">
+                            Try Again
+                        </button>
+                    </div>
+                `;
+            }
+        }
+
+        /**
+         * Render therapy areas list
+         */
+        function renderTherapyAreas() {
+            const container = document.getElementById('therapyAreasContainer');
+            
+            let html = `
+                <div class="mb-4 p-4 bg-blue-50 border border-blue-200 rounded-lg">
+                    <p class="text-sm text-blue-800">
+                        <i class="fas fa-info-circle mr-2"></i>
+                        Loaded <strong>${therapyAreasList.length}</strong> therapy area${therapyAreasList.length !== 1 ? 's' : ''}. 
+                        ${reorderMode ? '<strong>Drag items to reorder.</strong> Changes save automatically.' : 'Statistics are loading in the background...'}
+                    </p>
+                </div>
+                <div id="therapyAreasList">
+            `;
+            
+            therapyAreasList.forEach((ta, index) => {
+                html += `
+                    <div class="therapy-card stat-card bg-gray-50 rounded-lg p-6 mb-3 border border-gray-200" 
+                         id="ta-card-${ta.id}" 
+                         data-id="${ta.id}"
+                         data-order="${ta.display_order ?? index}"
+                         draggable="${reorderMode}"
+                         ondragstart="handleDragStart(event)"
+                         ondragend="handleDragEnd(event)"
+                         ondragover="handleDragOver(event)"
+                         ondragleave="handleDragLeave(event)"
+                         ondrop="handleDrop(event)">
+                        <div class="flex items-start justify-between">
+                            <div class="flex items-start gap-4 flex-1">
+                                ${reorderMode ? `
+                                    <div class="drag-handle flex flex-col items-center justify-center pt-1">
+                                        <i class="fas fa-grip-vertical text-xl"></i>
+                                    </div>
+                                ` : ''}
+                                <div class="order-badge bg-blue-100 text-blue-800 rounded-full">
+                                    ${index + 1}
+                                </div>
+                                <div class="flex-1">
+                                    <h3 class="text-xl font-semibold text-gray-900 mb-2">${escapeHtml(ta.therapy_name)}</h3>
+                                    <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-4">
+                                        <div>
+                                            <p class="text-xs text-gray-500 uppercase">Total Records</p>
+                                            <p class="text-2xl font-bold text-blue-600" id="total-${ta.id}">
+                                                <i class="fas fa-spinner fa-spin text-sm"></i>
+                                            </p>
+                                        </div>
+                                        <div>
+                                            <p class="text-xs text-gray-500 uppercase">Market Data</p>
+                                            <p class="text-lg font-semibold text-gray-700" id="market-${ta.id}">
+                                                <i class="fas fa-spinner fa-spin text-sm"></i>
+                                            </p>
+                                        </div>
+                                        <div>
+                                            <p class="text-xs text-gray-500 uppercase">Benchmarks</p>
+                                            <p class="text-lg font-semibold text-gray-700" id="bench-${ta.id}">
+                                                <i class="fas fa-spinner fa-spin text-sm"></i>
+                                            </p>
+                                        </div>
+                                        <div>
+                                            <p class="text-xs text-gray-500 uppercase">HCP Locations</p>
+                                            <p class="text-lg font-semibold text-gray-700" id="hcp-${ta.id}">
+                                                <i class="fas fa-spinner fa-spin text-sm"></i>
+                                            </p>
+                                        </div>
+                                    </div>
+                                    <details class="text-sm text-gray-600" id="details-${ta.id}">
+                                        <summary class="cursor-pointer hover:text-gray-800">Loading detailed breakdown...</summary>
+                                    </details>
+                                </div>
+                            </div>
+                            <div class="ml-4 flex flex-col space-y-2">
+                                <button 
+                                    onclick="openEditModal('${ta.id}', '${escapeHtml(ta.therapy_name)}')" 
+                                    class="px-3 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-sm"
+                                    title="Edit therapy area"
+                                >
+                                    <i class="fas fa-edit"></i>
+                                </button>
+                                <button 
+                                    onclick="openDeleteModal('${ta.id}', '${escapeHtml(ta.therapy_name)}')" 
+                                    class="px-3 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors text-sm"
+                                    title="Delete therapy area"
+                                >
+                                    <i class="fas fa-trash-alt"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+            
+            html += '</div>';
+            container.innerHTML = html;
+        }
+
+        /**
+         * Drag and Drop Handlers
+         */
+        function handleDragStart(e) {
+            if (!reorderMode) return;
+            draggedItem = e.target.closest('.therapy-card');
+            draggedItem.classList.add('dragging');
+            e.dataTransfer.effectAllowed = 'move';
+            e.dataTransfer.setData('text/plain', draggedItem.dataset.id);
+        }
+
+        function handleDragEnd(e) {
+            if (!reorderMode) return;
+            if (draggedItem) {
+                draggedItem.classList.remove('dragging');
+            }
+            draggedItem = null;
+            
+            // Remove all drag-over classes
+            document.querySelectorAll('.therapy-card').forEach(card => {
+                card.classList.remove('drag-over');
+            });
+        }
+
+        function handleDragOver(e) {
+            if (!reorderMode) return;
+            e.preventDefault();
+            e.dataTransfer.dropEffect = 'move';
+            
+            const targetCard = e.target.closest('.therapy-card');
+            if (targetCard && targetCard !== draggedItem) {
+                targetCard.classList.add('drag-over');
+            }
+        }
+
+        function handleDragLeave(e) {
+            if (!reorderMode) return;
+            const targetCard = e.target.closest('.therapy-card');
+            if (targetCard) {
+                targetCard.classList.remove('drag-over');
+            }
+        }
+
+        async function handleDrop(e) {
+            if (!reorderMode) return;
+            e.preventDefault();
+            
+            const targetCard = e.target.closest('.therapy-card');
+            if (!targetCard || targetCard === draggedItem) return;
+            
+            targetCard.classList.remove('drag-over');
+            
+            const draggedId = draggedItem.dataset.id;
+            const targetId = targetCard.dataset.id;
+            
+            // Find indices
+            const draggedIndex = therapyAreasList.findIndex(ta => ta.id === draggedId);
+            const targetIndex = therapyAreasList.findIndex(ta => ta.id === targetId);
+            
+            if (draggedIndex === -1 || targetIndex === -1) return;
+            
+            // Reorder array
+            const [removed] = therapyAreasList.splice(draggedIndex, 1);
+            therapyAreasList.splice(targetIndex, 0, removed);
+            
+            // Update display orders and save
+            await saveNewOrder();
+            
+            // Re-render
+            renderTherapyAreas();
+        }
+
+        /**
+         * Save new order to database
+         */
+        async function saveNewOrder() {
+            try {
+                // Update display_order for all therapy areas
+                const updates = therapyAreasList.map((ta, index) => {
+                    return fetch(`tables/therapy_areas/${ta.id}`, {
+                        method: 'PATCH',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ display_order: index + 1 })
+                    });
+                });
+                
+                await Promise.all(updates);
+                
+                // Update local cache
+                therapyAreasList.forEach((ta, index) => {
+                    ta.display_order = index + 1;
+                });
+                
+                showAlert('Order saved successfully!', 'success');
+            } catch (error) {
+                console.error('Error saving order:', error);
+                showAlert('Failed to save order: ' + error.message, 'error');
+            }
+        }
+
+        /**
+         * Update therapy area statistics in the card
+         */
+        function updateTherapyAreaStats(id, name, stats) {
+            const totalElem = document.getElementById(`total-${id}`);
+            const marketElem = document.getElementById(`market-${id}`);
+            const benchElem = document.getElementById(`bench-${id}`);
+            const hcpElem = document.getElementById(`hcp-${id}`);
+            const detailsElem = document.getElementById(`details-${id}`);
+
+            if (totalElem) {
+                totalElem.textContent = stats.total.toLocaleString();
+            }
+
+            if (marketElem) {
+                const marketData = (stats.breakdown.market_size_growth || 0) + 
+                                   (stats.breakdown.market_subsegments || 0) + 
+                                   (stats.breakdown.market_shares || 0);
+                marketElem.textContent = marketData;
+            }
+
+            if (benchElem) {
+                const benchmarks = (stats.breakdown.benchmarks || 0) + 
+                                   (stats.breakdown.benchmark_tables || 0) + 
+                                   (stats.breakdown.sales_force_benchmarks || 0) + 
+                                   (stats.breakdown.hcp_segmentation || 0);
+                benchElem.textContent = benchmarks;
+            }
+
+            if (hcpElem) {
+                const hcpCount = (stats.breakdown.hcp_locations || 0) + (stats.breakdown.hcp_database || 0);
+                hcpElem.textContent = hcpCount;
+            }
+
+            if (detailsElem) {
+                detailsElem.innerHTML = `
+                    <summary class="cursor-pointer hover:text-gray-800">View detailed breakdown</summary>
+                    <div class="mt-2 grid grid-cols-2 gap-2 pl-4">
+                        ${Object.entries(stats.breakdown).map(([table, count]) => `
+                            <div class="flex justify-between">
+                                <span>${table}:</span>
+                                <span class="font-medium">${count}</span>
+                            </div>
+                        `).join('')}
+                    </div>
+                `;
+            }
+        }
+
+        /**
+         * Refresh therapy areas list
+         */
+        async function refreshTherapyAreas() {
+            await loadTherapyAreas();
+            showAlert('Therapy areas refreshed', 'success');
+        }
+
+        /**
+         * Open add modal
+         */
+        function openAddModal() {
+            document.getElementById('modalTitle').textContent = 'Add New Therapy Area';
+            document.getElementById('therapyAreaId').value = '';
+            document.getElementById('therapyAreaOldName').value = '';
+            document.getElementById('therapyAreaName').value = '';
+            document.getElementById('nameError').classList.add('hidden');
+            document.getElementById('therapyAreaModal').style.display = 'flex';
+            document.getElementById('therapyAreaModal').classList.remove('hidden');
+            document.getElementById('therapyAreaName').focus();
+        }
+
+        /**
+         * Open edit modal
+         */
+        function openEditModal(id, name) {
+            document.getElementById('modalTitle').textContent = 'Edit Therapy Area';
+            document.getElementById('therapyAreaId').value = id;
+            document.getElementById('therapyAreaOldName').value = name;
+            document.getElementById('therapyAreaName').value = name;
+            document.getElementById('nameError').classList.add('hidden');
+            document.getElementById('therapyAreaModal').style.display = 'flex';
+            document.getElementById('therapyAreaModal').classList.remove('hidden');
+            document.getElementById('therapyAreaName').focus();
+        }
+
+        /**
+         * Close modal
+         */
+        function closeModal() {
+            document.getElementById('therapyAreaModal').style.display = 'none';
+            document.getElementById('therapyAreaModal').classList.add('hidden');
+        }
+
+        /**
+         * Save therapy area (create or update)
+         */
+        async function saveTherapyArea() {
+            const id = document.getElementById('therapyAreaId').value;
+            const oldName = document.getElementById('therapyAreaOldName').value;
+            const name = document.getElementById('therapyAreaName').value.trim();
+            const errorElement = document.getElementById('nameError');
+            const saveButton = document.getElementById('saveButton');
+
+            // Validate
+            const validation = TherapyAreaManager.validateTherapyAreaName(name);
+            if (!validation.valid) {
+                errorElement.textContent = validation.error;
+                errorElement.classList.remove('hidden');
+                return;
+            }
+
+            // Disable button
+            saveButton.disabled = true;
+            saveButton.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i>Saving...';
+
+            try {
+                if (id) {
+                    // Update existing
+                    if (name !== oldName) {
+                        showProgressModal('Updating Therapy Area', 'Updating name across all data tables...');
+                        await TherapyAreaManager.updateTherapyArea(id, oldName, name);
+                        hideProgressModal();
+                        showAlert(`Therapy area updated successfully! All ${name} records have been updated.`, 'success');
+                    } else {
+                        showAlert('No changes made', 'info');
+                    }
+                } else {
+                    // Create new - assign next display_order
+                    const nextOrder = therapyAreasList.length > 0 
+                        ? Math.max(...therapyAreasList.map(ta => ta.display_order || 0)) + 1 
+                        : 1;
+                    await TherapyAreaManager.createTherapyArea(name, nextOrder);
+                    showAlert(`Therapy area "${name}" created successfully!`, 'success');
+                }
+
+                closeModal();
+                await loadTherapyAreas();
+            } catch (error) {
+                hideProgressModal();
+                errorElement.textContent = error.message;
+                errorElement.classList.remove('hidden');
+            } finally {
+                saveButton.disabled = false;
+                saveButton.innerHTML = '<i class="fas fa-save mr-2"></i>Save Therapy Area';
+            }
+        }
+
+        /**
+         * Open delete modal
+         */
+        async function openDeleteModal(id, name) {
+            document.getElementById('deleteTherapyAreaId').value = id;
+            document.getElementById('deleteTherapyAreaName').textContent = name;
+            document.getElementById('deleteDataCheckbox').checked = false;
+            document.getElementById('confirmDeleteCheckbox').checked = false;
+
+            // Load stats
+            const stats = await TherapyAreaManager.getTherapyAreaStats(name);
+            const statsHtml = `
+                <ul class="list-disc list-inside">
+                    <li><strong>${stats.total}</strong> total records</li>
+                    ${Object.entries(stats.breakdown).filter(([_, count]) => count > 0).map(([table, count]) => `
+                        <li>${table}: ${count} record${count !== 1 ? 's' : ''}</li>
+                    `).join('')}
+                </ul>
+            `;
+            document.getElementById('deleteStats').innerHTML = statsHtml;
+
+            document.getElementById('deleteModal').style.display = 'flex';
+            document.getElementById('deleteModal').classList.remove('hidden');
+        }
+
+        /**
+         * Close delete modal
+         */
+        function closeDeleteModal() {
+            document.getElementById('deleteModal').style.display = 'none';
+            document.getElementById('deleteModal').classList.add('hidden');
+        }
+
+        /**
+         * Confirm and execute delete
+         */
+        async function confirmDelete() {
+            const id = document.getElementById('deleteTherapyAreaId').value;
+            const name = document.getElementById('deleteTherapyAreaName').textContent;
+            const deleteData = document.getElementById('deleteDataCheckbox').checked;
+            const confirmed = document.getElementById('confirmDeleteCheckbox').checked;
+            const deleteButton = document.getElementById('deleteButton');
+
+            if (!confirmed) {
+                showAlert('Please confirm you understand this action is permanent', 'error');
+                return;
+            }
+
+            deleteButton.disabled = true;
+            deleteButton.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i>Deleting...';
+
+            try {
+                showProgressModal('Deleting Therapy Area', 
+                    deleteData ? 'Deleting therapy area and all associated data...' : 'Deleting therapy area...');
+                
+                const result = await TherapyAreaManager.deleteTherapyArea(id, name, { 
+                    confirmed: true, 
+                    deleteData: deleteData 
+                });
+                
+                hideProgressModal();
+                
+                const message = deleteData 
+                    ? `Therapy area "${name}" and ${result.deletedRecords} associated records deleted successfully!`
+                    : `Therapy area "${name}" deleted successfully! Associated data was preserved.`;
+                
+                showAlert(message, 'success');
+                closeDeleteModal();
+                await loadTherapyAreas();
+            } catch (error) {
+                hideProgressModal();
+                showAlert('Failed to delete therapy area: ' + error.message, 'error');
+            } finally {
+                deleteButton.disabled = false;
+                deleteButton.innerHTML = '<i class="fas fa-trash-alt mr-2"></i>Delete Therapy Area';
+            }
+        }
+
+        /**
+         * Show progress modal
+         */
+        function showProgressModal(title, message) {
+            document.getElementById('progressTitle').textContent = title;
+            document.getElementById('progressMessage').textContent = message;
+            document.getElementById('progressModal').style.display = 'flex';
+            document.getElementById('progressModal').classList.remove('hidden');
+        }
+
+        /**
+         * Hide progress modal
+         */
+        function hideProgressModal() {
+            document.getElementById('progressModal').style.display = 'none';
+            document.getElementById('progressModal').classList.add('hidden');
+        }
+
+        /**
+         * Show alert message
+         */
+        function showAlert(message, type = 'info') {
+            const container = document.getElementById('alertContainer');
+            const colors = {
+                success: 'bg-green-50 border-green-500 text-green-800',
+                error: 'bg-red-50 border-red-500 text-red-800',
+                info: 'bg-blue-50 border-blue-500 text-blue-800'
+            };
+            const icons = {
+                success: 'fa-check-circle',
+                error: 'fa-exclamation-circle',
+                info: 'fa-info-circle'
+            };
+
+            const alert = document.createElement('div');
+            alert.className = `${colors[type]} border-l-4 p-4 rounded mb-4 modal-enter`;
+            alert.innerHTML = `
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center">
+                        <i class="fas ${icons[type]} mr-3"></i>
+                        <p class="text-sm font-medium">${message}</p>
+                    </div>
+                    <button onclick="this.parentElement.parentElement.remove()" class="text-gray-500 hover:text-gray-700">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+            `;
+
+            container.appendChild(alert);
+            setTimeout(() => alert.remove(), 5000);
+        }
+
+        /**
+         * Escape HTML to prevent XSS
+         */
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // Close modals on Escape key
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') {
+                closeModal();
+                closeDeleteModal();
+            }
+        });
+
+        // Submit form on Enter key
+        document.getElementById('therapyAreaName').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                saveTherapyArea();
+            }
+        });
+    </script>
+</body>
+</html>

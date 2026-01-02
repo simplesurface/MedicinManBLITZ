@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Market Monitoring - Login</title>
+    <link rel="stylesheet" href="css/auth.css">
+    <!-- Font Awesome for icons -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+</head>
+<body class="login-page">
+    <!-- Background Pattern -->
+    <div class="bg-pattern"></div>
+    
+    <!-- Login Container -->
+    <div class="login-container">
+        <!-- Left Panel - Branding -->
+        <div class="login-left">
+            <div class="branding">
+                <div class="logo">
+                    <i class="fas fa-chart-line"></i>
+                </div>
+                <h1>Market Monitoring</h1>
+                <p class="tagline">Comprehensive Pharmaceutical Market Intelligence Platform</p>
+            </div>
+            
+            <div class="features">
+                <div class="feature-item">
+                    <i class="fas fa-chart-bar"></i>
+                    <div>
+                        <h3>Market Analytics</h3>
+                        <p>Real-time market size, growth trends, and competitive insights</p>
+                    </div>
+                </div>
+                <div class="feature-item">
+                    <i class="fas fa-hospital"></i>
+                    <div>
+                        <h3>HCP Database</h3>
+                        <p>Interactive mapping of healthcare facilities across India</p>
+                    </div>
+                </div>
+                <div class="feature-item">
+                    <i class="fas fa-file-pdf"></i>
+                    <div>
+                        <h3>Strategic Reports</h3>
+                        <p>Access to comprehensive market research and analysis</p>
+                    </div>
+                </div>
+                <div class="feature-item">
+                    <i class="fas fa-bullseye"></i>
+                    <div>
+                        <h3>Performance Benchmarks</h3>
+                        <p>Commercial excellence metrics and industry standards</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Right Panel - Login Form -->
+        <div class="login-right">
+            <div class="login-box">
+                <div class="login-header">
+                    <h2>Welcome Back</h2>
+                    <p>Select your account type to access the platform</p>
+                </div>
+                
+                <!-- Account Type Selection -->
+                <div class="account-types">
+                    <!-- Admin Account -->
+                    <div class="account-type-card admin-card" id="adminLoginBtn">
+                        <div class="card-icon admin-icon">
+                            <i class="fas fa-user-shield"></i>
+                        </div>
+                        <div class="card-content">
+                            <h3>Owner-Administrator</h3>
+                            <p>Full platform access with data management capabilities</p>
+                            <ul class="permissions">
+                                <li><i class="fas fa-check"></i> Upload and manage data</li>
+                                <li><i class="fas fa-check"></i> Platform configuration</li>
+                                <li><i class="fas fa-check"></i> User management</li>
+                                <li><i class="fas fa-check"></i> All analytics features</li>
+                            </ul>
+                        </div>
+                        <button class="login-btn admin-btn">
+                            <span>Login as Administrator</span>
+                            <i class="fas fa-arrow-right"></i>
+                        </button>
+                    </div>
+                    
+                    <!-- User Account -->
+                    <div class="account-type-card user-card" id="userLoginBtn">
+                        <div class="card-icon user-icon">
+                            <i class="fas fa-user"></i>
+                        </div>
+                        <div class="card-content">
+                            <h3>Standard User</h3>
+                            <p>Access to analytics and insights dashboard</p>
+                            <ul class="permissions">
+                                <li><i class="fas fa-check"></i> View market analytics</li>
+                                <li><i class="fas fa-check"></i> Access HCP database</li>
+                                <li><i class="fas fa-check"></i> Download reports</li>
+                                <li><i class="fas fa-check"></i> View performance benchmarks</li>
+                            </ul>
+                        </div>
+                        <button class="login-btn user-btn">
+                            <span>Login as User</span>
+                            <i class="fas fa-arrow-right"></i>
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- Footer Info -->
+                <div class="login-footer">
+                    <p class="demo-notice">
+                        <i class="fas fa-info-circle"></i>
+                        Demo Mode: No credentials required. Click any button to proceed.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Loading Overlay -->
+    <div id="loadingOverlay" class="loading-overlay hidden">
+        <div class="loading-content">
+            <div class="spinner"></div>
+            <p>Authenticating...</p>
+        </div>
+    </div>
+    
+    <!-- Load Authentication Script -->
+    <script src="js/auth.js"></script>
+</body>
+</html>

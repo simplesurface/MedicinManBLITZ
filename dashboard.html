@@ -1,0 +1,999 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Market Monitoring App</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/rx-behavior.css">
+    <link rel="stylesheet" href="css/competitor-intel.css">
+    <link rel="stylesheet" href="css/ai-assistant.css">
+    <link rel="stylesheet" href="css/case-studies.css">
+    <link rel="stylesheet" href="css/sourcing.css">
+    <!-- Chart.js for visualizations -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <!-- Font Awesome for icons -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Leaflet.js for interactive maps -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    
+    <!-- Leaflet Marker Cluster -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css" />
+    <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
+    
+    <!-- Supabase JS Client for AI Assistant -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+    <!-- Main Container -->
+    <div class="container">
+        <!-- Header Section -->
+        <header class="header">
+            <div class="header-left">
+                <img src="images/medicinman-blitz-logo.png" alt="MedicinMan BLITZ" class="header-logo">
+            </div>
+            <div class="header-center">
+                <div class="therapy-search-wrapper">
+                    <input type="text" id="therapySearch" class="therapy-search" placeholder="Therapy Area...">
+                    <i class="fas fa-search search-icon"></i>
+                    <i class="fas fa-chevron-down dropdown-icon"></i>
+                    <div id="therapyDropdown" class="therapy-dropdown hidden">
+                        <!-- Populated dynamically -->
+                    </div>
+                </div>
+            </div>
+            <div class="header-right">
+                <div class="user-info-header" id="userInfoHeader">
+                    <div class="user-avatar-small">
+                        <img id="userAvatarHeader" src="" alt="User">
+                    </div>
+                    <div class="user-details-header">
+                        <span class="user-name-header" id="userNameHeader">Loading...</span>
+                        <span class="user-role-header" id="userRoleHeader">User</span>
+                    </div>
+                    <button class="dropdown-btn-header" id="userMenuBtnHeader">
+                        <i class="fas fa-chevron-down"></i>
+                    </button>
+                </div>
+                <div class="user-dropdown-header hidden" id="userDropdownHeader">
+                    <a href="admin-dashboard.html" class="dropdown-item admin-only" id="adminDashboardLink" style="display: none;">
+                        <i class="fas fa-shield-alt"></i> Admin Dashboard
+                    </a>
+                    <a href="#" class="dropdown-item">
+                        <i class="fas fa-user"></i> Profile
+                    </a>
+                    <a href="#" class="dropdown-item">
+                        <i class="fas fa-cog"></i> Settings
+                    </a>
+                    <div class="dropdown-divider"></div>
+                    <a href="#" class="dropdown-item" id="logoutBtnHeader">
+                        <i class="fas fa-sign-out-alt"></i> Logout
+                    </a>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Content Layout -->
+        <div class="main-layout">
+            <!-- Left Sidebar - News and Updates -->
+            <aside class="sidebar" id="newsPanel">
+                <div class="sidebar-header">
+                    <h2>News & Updates</h2>
+                    <span class="news-last-updated-inline" id="newsLastUpdated">Loading...</span>
+                    <button class="news-refresh-btn" id="newsRefreshBtn" title="Refresh news">
+                        <i class="fas fa-sync-alt"></i>
+                    </button>
+                </div>
+                
+                <!-- Search and Type Filter on same row -->
+                <div class="news-search-filter-row">
+                    <div class="news-search-wrapper-compact">
+                        <input type="text" 
+                               id="newsSearch" 
+                               class="news-search-input-compact" 
+                               placeholder="Search news...">
+                        <i class="fas fa-search news-search-icon-compact"></i>
+                    </div>
+                    <select id="newsTypeSelect" class="news-type-select-compact">
+                        <option value="all">All</option>
+                        <option value="news">News</option>
+                        <option value="regulator">Regulator</option>
+                        <option value="study">Study</option>
+                        <option value="press">Press</option>
+                        <option value="video">Video</option>
+                        <option value="blog">Blog</option>
+                        <option value="social">Social</option>
+                    </select>
+                </div>
+                
+                <!-- Filter Controls -->
+                <div class="news-filters-compact">
+                    <label class="news-checkbox-label">
+                        <input type="checkbox" id="newsImportantOnly">
+                        <span>Important only</span>
+                    </label>
+                    
+                    <!-- Hidden Geo selector - retained for backend use -->
+                    <select id="newsGeo" class="news-select" style="display: none;">
+                        <option value="all">All Regions</option>
+                        <option value="india">India</option>
+                        <option value="global">Global</option>
+                    </select>
+                </div>
+                
+                <!-- News List Viewport - dynamically fills remaining sidebar height -->
+                <div class="news-list-viewport" id="newsListViewport">
+                    <div class="news-list" id="newsList">
+                        <!-- Will be populated by JavaScript -->
+                        <div class="news-loading">
+                            <i class="fas fa-spinner fa-spin"></i>
+                            <p>Loading news...</p>
+                        </div>
+                    </div>
+                    
+                    <!-- Load More Button -->
+                    <button class="news-load-more" id="newsLoadMore" style="display: none;">
+                        Load More
+                    </button>
+                </div>
+            </aside>
+
+            <!-- Right Content Area -->
+            <main class="content" id="mainContentCard">
+                <!-- Tab Navigation -->
+                <nav class="tabs">
+                    <button class="tab-btn active" data-tab="market-intel" data-target="marketIntelTab">Market Intel</button>
+                    <button class="tab-btn" data-tab="rx-behavior" data-target="rxBehaviorTab">HCP Behavior</button>
+                    <button class="tab-btn" data-tab="benchmarks" data-target="benchmarksTab">Performance Benchmarks</button>
+                    <button class="tab-btn" data-tab="case-studies" data-target="caseStudiesTab">Case Studies</button>
+                    <button class="tab-btn" data-tab="reports" data-target="reportsTab">Reports</button>
+                    <button class="tab-btn" data-tab="hcp" data-target="hcpTab">HCP Database</button>
+                    <button class="tab-btn" data-tab="sourcing" data-target="sourcingTab">Sourcing</button>
+                    <button class="expand-btn tabs-expand-btn" id="expandMainContent" title="Expand">
+                        <i class="fas fa-expand"></i>
+                    </button>
+                </nav>
+
+                <!-- Tab Content -->
+                <div class="tab-content-wrapper">
+                    <!-- Market Intel Tab -->
+                    <div id="marketIntelTab" class="tab-content active">
+                        <div class="tab-inner">
+                            <!-- Tabbed Chart Section with Icon Buttons -->
+                            <div class="market-intel-section">
+                                <!-- Text Button Bar for Sub-tabs -->
+                                <div class="intel-subtab-bar">
+                                    <button class="intel-subtab-btn active" data-subtab="size-segments">
+                                        <i class="fas fa-chart-bar"></i> Size and Segments
+                                    </button>
+                                    <button class="intel-subtab-btn" data-subtab="competitor-intel">
+                                        <i class="fas fa-users"></i> Competitor Intel
+                                    </button>
+                                    <button class="intel-subtab-btn" data-subtab="geo-share">
+                                        <i class="fas fa-map-marked-alt"></i> Regional Insights
+                                    </button>
+                                </div>
+
+                                <!-- Sub-tab Content: Size and Segments (Combined) -->
+                                <div id="sizeSegmentsSubtab" class="intel-subtab-content active">
+                                    <div class="intel-section-header size-segments-header">
+                                        <div class="intel-header-left">
+                                            <h2>Size and Segments</h2>
+                                            <div class="filter-group-intel combined-filters">
+                                                <div class="view-toggle">
+                                                    <button class="toggle-btn active" data-view="quarter" data-chart="combined">Quarterly</button>
+                                                    <button class="toggle-btn" data-view="year" data-chart="combined">Yearly</button>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <p class="data-range-info" id="marketSizeRange">Loading...</p>
+                                    </div>
+                                    <!-- Combined charts grid: Line Chart (3) : Pie Chart (2) ratio -->
+                                    <div class="combined-charts-grid">
+                                        <div class="chart-area line-chart-area">
+                                            <h3 class="chart-title">Market Size and Growth</h3>
+                                            <div class="chart-container">
+                                                <canvas id="marketSizeChart"></canvas>
+                                            </div>
+                                            <div id="marketSizeChartLegend" class="custom-chart-legend"></div>
+                                        </div>
+                                        <div class="chart-area pie-chart-area">
+                                            <div class="pie-chart-header">
+                                                <h3 class="chart-title">Market Segments</h3>
+                                                <div class="filter-group-intel pie-chart-filters">
+                                                    <select id="marketSharePeriod" class="period-dropdown-intel">
+                                                        <!-- Populated dynamically -->
+                                                    </select>
+                                                </div>
+                                            </div>
+                                            <div class="chart-container pie-chart-container">
+                                                <canvas id="marketShareChart"></canvas>
+                                            </div>
+                                            <div id="marketShareChartLegend" class="custom-chart-legend"></div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Sub-tab Content: Regional Insights -->
+                                <div id="geoShareSubtab" class="intel-subtab-content">
+                                    <div class="intel-section-header">
+                                        <div class="intel-header-left">
+                                            <h2>Regional Insights</h2>
+                                            <div class="filter-group-intel regional-insights-filters">
+                                                <!-- View Toggle: State vs Zone -->
+                                                <div class="view-toggle regional-view-toggle">
+                                                    <button class="toggle-btn active" data-view="state" data-target="regional">State</button>
+                                                    <button class="toggle-btn" data-view="zone" data-target="regional">Zone</button>
+                                                </div>
+                                                <!-- Metric Toggle: Market Share vs Growth -->
+                                                <div class="view-toggle regional-metric-toggle">
+                                                    <button class="toggle-btn active" data-metric="market_share" data-target="regional">Market Share</button>
+                                                    <button class="toggle-btn" data-metric="growth" data-target="regional">Growth</button>
+                                                </div>
+                                                <!-- State/Zone Selector Dropdown with Search -->
+                                                <div class="regional-selector-dropdown">
+                                                    <input 
+                                                        type="text" 
+                                                        id="regionalSelector" 
+                                                        class="regional-selector" 
+                                                        placeholder="Search or select State/UT or Zone..."
+                                                        autocomplete="off"
+                                                    />
+                                                    <i class="fas fa-search regional-selector-icon"></i>
+                                                    <i class="fas fa-chevron-down regional-dropdown-icon"></i>
+                                                    <div id="regionalDropdown" class="regional-dropdown hidden">
+                                                        <!-- Options will be populated by JavaScript -->
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="intel-content-grid regional-insights-grid">
+                                        <!-- Left: Interactive SVG Map -->
+                                        <div class="chart-area regional-map-area">
+                                            <div class="regional-map-container" id="regionalMapContainer">
+                                                <!-- India SVG Map will be injected here -->
+                                                <div id="indiaSvgMap" class="india-svg-map">
+                                                    <div class="map-loading">
+                                                        <i class="fas fa-spinner fa-spin"></i>
+                                                        <p>Loading map...</p>
+                                                    </div>
+                                                </div>
+                                                <!-- Color Legend -->
+                                                <div class="regional-map-legend" id="regionalMapLegend">
+                                                    <div class="legend-title">Market Share</div>
+                                                    <div class="legend-gradient">
+                                                        <div class="gradient-bar market-share-gradient"></div>
+                                                        <div class="gradient-labels">
+                                                            <span>Low</span>
+                                                            <span>High</span>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <!-- Right: Key Insights Panel -->
+                                        <div class="commentary-area regional-insights-panel">
+                                            <div class="commentary-header-minimal">
+                                                <span class="selected-state-badge" id="selectedStateBadge" style="display: none;"></span>
+                                            </div>
+                                            <div class="commentary-content regional-insights-content" id="regionalInsightsContent">
+                                                <div class="regional-insight-placeholder">
+                                                    <i class="fas fa-hand-pointer"></i>
+                                                    <p>Click on a state to view detailed insights</p>
+                                                    <p class="hint">Hover over states to preview market data</p>
+                                                </div>
+                                            </div>
+                                            <!-- State Details Card (hidden by default) -->
+                                            <div class="state-details-card" id="stateDetailsCard" style="display: none;">
+                                                <div class="state-header">
+                                                    <h4 id="stateNameTitle">--</h4>
+                                                    <span class="zone-badge" id="stateZoneBadge">--</span>
+                                                </div>
+                                                <div class="state-metrics">
+                                                    <div class="metric-item">
+                                                        <span class="metric-label">Market Share</span>
+                                                        <span class="metric-value" id="stateMarketShare">--</span>
+                                                    </div>
+                                                    <div class="metric-item">
+                                                        <span class="metric-label">Growth Trend</span>
+                                                        <span class="metric-value growth" id="stateGrowthTrend">--</span>
+                                                    </div>
+                                                </div>
+                                                <div class="state-driver">
+                                                    <span class="driver-label">Key Driver</span>
+                                                    <p id="stateKeyDriver">--</p>
+                                                </div>
+                                                <div class="state-opportunity">
+                                                    <span class="opportunity-label">Dominant Opportunity</span>
+                                                    <p id="stateDominantOpportunity">--</p>
+                                                </div>
+                                                <div class="state-summary">
+                                                    <span class="summary-label">Strategic Summary</span>
+                                                    <p id="stateStrategicSummary">--</p>
+                                                </div>
+                                            </div>
+                                            <!-- Zone Summary Card (hidden by default) -->
+                                            <div class="zone-summary-card" id="zoneSummaryCard" style="display: none;">
+                                                <div class="zone-header">
+                                                    <h4>
+                                                        <button class="zone-back-arrow" id="zoneBackArrow" title="Back to zone selector">
+                                                            <i class="fas fa-arrow-left"></i>
+                                                        </button>
+                                                        <span id="zoneNameTitle">--</span>
+                                                    </h4>
+                                                    <span class="states-count-badge" id="zoneStatesCount">-- states</span>
+                                                </div>
+                                                <div class="zone-metrics">
+                                                    <div class="metric-item">
+                                                        <span class="metric-label">Total Market Share</span>
+                                                        <span class="metric-value" id="zoneTotalShare">--</span>
+                                                    </div>
+                                                    <div class="metric-item">
+                                                        <span class="metric-label">Avg. Growth</span>
+                                                        <span class="metric-value growth" id="zoneAvgGrowth">--</span>
+                                                    </div>
+                                                </div>
+                                                <div class="zone-states-list">
+                                                    <span class="list-label">States in Zone</span>
+                                                    <div id="zoneStatesList" class="states-chips">
+                                                        <!-- State chips populated dynamically -->
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Sub-tab Content: Competitor Intel -->
+                                <div id="competitorIntelSubtab" class="intel-subtab-content">
+                                    <div class="intel-section-header">
+                                        <div class="intel-header-left">
+                                            <h2>Competitor Intelligence</h2>
+                                            <span class="data-period-badge" id="competitorDataPeriod">MAT Nov 2025</span>
+                                        </div>
+                                    </div>
+                                    <div class="competitors-info-container" id="competitorInfoContainer">
+                                        <!-- Competitor Intel Dashboard Container -->
+                                        <div class="competitor-intel-container">
+                                            
+                                            <!-- View Navigation -->
+                                            <div class="competitor-view-nav">
+                                                <button class="competitor-view-btn active" data-view="leaderboard">
+                                                    <i class="fas fa-trophy"></i> Leaderboard
+                                                </button>
+                                                <button class="competitor-view-btn" data-view="subsegments">
+                                                    <i class="fas fa-layer-group"></i> Sub-Segments
+                                                </button>
+                                                <button class="competitor-view-btn" data-view="insights">
+                                                    <i class="fas fa-chess"></i> Competitor Moves
+                                                </button>
+                                            </div>
+
+                                            <!-- Filters and KPI cards removed - content below moved up -->
+
+                                            <!-- LEADERBOARD VIEW -->
+                                            <div id="competitorView_leaderboard" class="competitor-view-container" style="display: block;">
+                                                <div class="competitor-charts-grid">
+                                                    
+                                                    <!-- Company Rankings Table -->
+                                                    <div class="competitor-chart-card full-width">
+                                                        <div class="chart-card-header">
+                                                            <h3 class="chart-card-title"><i class="fas fa-list-ol"></i> Company Rankings</h3>
+                                                        </div>
+                                                        <div class="chart-card-body table-view">
+                                                            <table class="leaderboard-table">
+                                                                <thead>
+                                                                    <tr>
+                                                                        <th data-sort="rank">Rank <i class="fas fa-sort sort-icon"></i></th>
+                                                                        <th data-sort="name">Company <i class="fas fa-sort sort-icon"></i></th>
+                                                                        <th data-sort="marketShare">Share % <i class="fas fa-sort sort-icon"></i></th>
+                                                                        <th data-sort="matValue">MAT Value <i class="fas fa-sort sort-icon"></i></th>
+                                                                        <th data-sort="yoyGrowth">Growth <i class="fas fa-sort sort-icon"></i></th>
+                                                                        <th data-sort="shareChange">Δ Share (bps) <i class="fas fa-sort sort-icon"></i></th>
+                                                                        <th>Actions</th>
+                                                                    </tr>
+                                                                </thead>
+                                                                <tbody id="leaderboardTableBody">
+                                                                    <!-- Populated by JavaScript -->
+                                                                </tbody>
+                                                            </table>
+                                                        </div>
+                                                    </div>
+
+                                                    <!-- Market Share Donut -->
+                                                    <div class="competitor-chart-card">
+                                                        <div class="chart-card-header">
+                                                            <h3 class="chart-card-title"><i class="fas fa-chart-pie"></i> Market Share Distribution</h3>
+                                                        </div>
+                                                        <div class="chart-card-body">
+                                                            <canvas id="competitorMarketShareChart"></canvas>
+                                                        </div>
+                                                    </div>
+
+                                                    <!-- Position Matrix -->
+                                                    <div class="competitor-chart-card">
+                                                        <div class="chart-card-header">
+                                                            <h3 class="chart-card-title"><i class="fas fa-bullseye"></i> Competitive Position Matrix</h3>
+                                                        </div>
+                                                        <div class="chart-card-body">
+                                                            <div class="position-matrix-container">
+                                                                <canvas id="positionMatrixChart"></canvas>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+
+                                                    <!-- Growth Leaders/Laggards -->
+                                                    <div class="competitor-chart-card full-width">
+                                                        <div class="chart-card-header">
+                                                            <h3 class="chart-card-title"><i class="fas fa-exchange-alt"></i> Growth Leaders & Laggards</h3>
+                                                        </div>
+                                                        <div class="chart-card-body" id="growthBarsContainer">
+                                                            <!-- Populated by JavaScript -->
+                                                        </div>
+                                                    </div>
+
+                                                </div>
+                                            </div>
+
+                                            <!-- SUB-SEGMENTS VIEW -->
+                                            <div id="competitorView_subsegments" class="competitor-view-container" style="display: none;">
+                                                <div class="competitor-charts-grid">
+                                                    
+                                                    <!-- Segment Size Chart -->
+                                                    <div class="competitor-chart-card">
+                                                        <div class="chart-card-header">
+                                                            <h3 class="chart-card-title"><i class="fas fa-layer-group"></i> Segment Market Size</h3>
+                                                        </div>
+                                                        <div class="chart-card-body">
+                                                            <canvas id="subsegmentChart"></canvas>
+                                                        </div>
+                                                    </div>
+
+                                                    <!-- Segment Tabs -->
+                                                    <div class="competitor-chart-card">
+                                                        <div class="chart-card-header">
+                                                            <h3 class="chart-card-title"><i class="fas fa-tags"></i> Segment Details</h3>
+                                                        </div>
+                                                        <div class="chart-card-body">
+                                                            <div class="subsegment-tabs" id="subsegmentTabs">
+                                                                <!-- Populated by JavaScript -->
+                                                            </div>
+                                                            <div id="subsegmentDetails">
+                                                                <!-- Segment details populated dynamically -->
+                                                            </div>
+                                                        </div>
+                                                    </div>
+
+                                                    <!-- Growth Heatmap -->
+                                                    <div class="competitor-chart-card full-width">
+                                                        <div class="chart-card-header">
+                                                            <h3 class="chart-card-title"><i class="fas fa-th"></i> Company × Segment Heatmap</h3>
+                                                            <span style="font-size: 11px; color: #6b7280;">Market share % by company and segment</span>
+                                                        </div>
+                                                        <div class="chart-card-body" id="heatmapContainer">
+                                                            <!-- Heatmap populated by JavaScript -->
+                                                        </div>
+                                                    </div>
+
+                                                </div>
+                                            </div>
+
+                                            <!-- COMPETITOR MOVES VIEW -->
+                                            <div id="competitorView_insights" class="competitor-view-container" style="display: none;">
+                                                
+                                                <!-- Strategic Moves Timeline -->
+                                                <div class="competitor-chart-card full-width" style="margin-bottom: 20px;">
+                                                    <div class="chart-card-header">
+                                                        <h3 class="chart-card-title"><i class="fas fa-history"></i> Recent Strategic Moves</h3>
+                                                    </div>
+                                                    <div class="chart-card-body">
+                                                        <div id="strategicMovesTimeline" class="strategic-moves-timeline">
+                                                            <!-- Populated by JavaScript -->
+                                                        </div>
+                                                    </div>
+                                                </div>
+
+                                                <!-- Insights Grid -->
+                                                <div class="strategic-insights-grid" id="strategicInsightsGrid">
+                                                    <!-- Insight cards populated by JavaScript -->
+                                                </div>
+
+                                            </div>
+
+                                            <!-- COMPANY DEEP DIVE PANEL -->
+                                            <div id="companyDeepDive" class="company-deep-dive">
+                                                <div class="deep-dive-header">
+                                                    <div class="deep-dive-company-info">
+                                                        <!-- Populated by JavaScript -->
+                                                    </div>
+                                                    <button class="deep-dive-close" id="closeDeepDive">
+                                                        <i class="fas fa-times"></i> Close
+                                                    </button>
+                                                </div>
+
+                                                <!-- Deep Dive KPIs -->
+                                                <div class="deep-dive-kpis" id="deepDiveKPIs">
+                                                    <!-- Populated by JavaScript -->
+                                                </div>
+
+                                                <!-- Deep Dive Charts -->
+                                                <div class="deep-dive-charts">
+                                                    <div class="competitor-chart-card">
+                                                        <div class="chart-card-header">
+                                                            <h3 class="chart-card-title"><i class="fas fa-box"></i> Top Products</h3>
+                                                        </div>
+                                                        <div class="chart-card-body">
+                                                            <canvas id="topProductsChart"></canvas>
+                                                        </div>
+                                                    </div>
+                                                    <div class="competitor-chart-card">
+                                                        <div class="chart-card-header">
+                                                            <h3 class="chart-card-title"><i class="fas fa-chart-pie"></i> Portfolio Mix</h3>
+                                                        </div>
+                                                        <div class="chart-card-body">
+                                                            <canvas id="portfolioChart"></canvas>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Reports Tab -->
+                    <div id="reportsTab" class="tab-content">
+                        <div class="tab-inner">
+                            <!-- Report Library View -->
+                            <div id="reportLibrary" class="report-library">
+                                <div id="reportGrid" class="report-grid">
+                                    <!-- Populated dynamically -->
+                                </div>
+                            </div>
+
+                            <!-- PDF Viewer View (hidden by default) -->
+                            <div id="pdfViewer" class="pdf-viewer hidden">
+                                <div class="pdf-header">
+                                    <button id="backToLibrary" class="back-btn">
+                                        <i class="fas fa-arrow-left"></i> Back to Library
+                                    </button>
+                                    <h3 id="pdfTitle" class="pdf-title"></h3>
+                                    <div class="pdf-actions">
+                                        <button id="downloadPdf" class="action-btn" title="Download">
+                                            <i class="fas fa-download"></i>
+                                        </button>
+                                        <button id="printPdf" class="action-btn" title="Print">
+                                            <i class="fas fa-print"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                                <div class="pdf-container">
+                                    <div id="pdfLoader" class="pdf-loader hidden">
+                                        <div class="loader-spinner"></div>
+                                        <p>Loading PDF...</p>
+                                    </div>
+                                    <iframe id="pdfFrame" class="pdf-frame"></iframe>
+                                    <div id="pdfError" class="pdf-error hidden">
+                                        <i class="fas fa-exclamation-triangle"></i>
+                                        <p>Unable to load PDF. Please try downloading it instead.</p>
+                                        <button id="downloadErrorPdf" class="btn-primary">Download PDF</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Benchmarks Tab -->
+                    <div id="benchmarksTab" class="tab-content">
+                        <div class="tab-inner">
+                            <!-- Vertical Tabs Layout -->
+                            <div class="benchmark-layout">
+                                <!-- Vertical Tab Sidebar -->
+                                <aside class="vertical-tabs">
+                                    <button class="vertical-tab-btn active" data-subtab="market-overview">
+                                        Market Overview
+                                    </button>
+                                    <button class="vertical-tab-btn" data-subtab="field-force-productivity">
+                                        Field Force Productivity
+                                    </button>
+                                    <button class="vertical-tab-btn" data-subtab="field-force-coverage">
+                                        Field Force Coverage
+                                    </button>
+                                    <button class="vertical-tab-btn" data-subtab="other-field-force-kpis">
+                                        Other Field Force KPIs
+                                    </button>
+                                    <button class="vertical-tab-btn" data-subtab="patient-support">
+                                        Patient Support
+                                    </button>
+                                    <button class="vertical-tab-btn" data-subtab="investment-roi">
+                                        Investment and ROI
+                                    </button>
+                                    <button class="vertical-tab-btn" data-subtab="capability-gap">
+                                        Capability Gap
+                                    </button>
+                                </aside>
+
+                                <!-- Content Area -->
+                                <div class="benchmark-content">
+                                    <div id="benchmarkTableContainer" class="benchmark-table-container">
+                                        <!-- Table populated dynamically -->
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Rx Behavior Tab -->
+                    <div id="rxBehaviorTab" class="tab-content">
+                        <div class="tab-inner">
+                            <div class="rx-behavior-container">
+                                <!-- Hero Stats Section -->
+                                <section class="rx-hero-section" id="rxHeroStats">
+                                    <!-- Populated by JavaScript -->
+                                </section>
+
+                                <!-- Main Charts Grid -->
+                                <div class="rx-main-grid">
+                                    <!-- HCP Segmentation Chart -->
+                                    <div class="rx-chart-card">
+                                        <div class="rx-chart-header">
+                                            <div>
+                                                <h3 class="rx-chart-title">HCP Segmentation Matrix</h3>
+                                                <p class="rx-chart-subtitle">Patient Volume vs Influence Score</p>
+                                            </div>
+                                        </div>
+                                        <div class="rx-chart-body">
+                                            <div class="rx-chart-canvas-container">
+                                                <canvas id="segmentationChart"></canvas>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <!-- Decision Drivers Radar -->
+                                    <div class="rx-chart-card">
+                                        <div class="rx-chart-header">
+                                            <div>
+                                                <h3 class="rx-chart-title">Prescribing Decision Drivers</h3>
+                                                <p class="rx-chart-subtitle">Specialists vs GPs/Nursing Homes</p>
+                                            </div>
+                                            <div class="rx-chart-controls">
+                                                <div class="rx-compare-toggle">
+                                                    <button class="rx-compare-btn active" data-mode="all">Both</button>
+                                                    <button class="rx-compare-btn" data-mode="specialists">Specialists</button>
+                                                    <button class="rx-compare-btn" data-mode="gps">GPs</button>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="rx-chart-body">
+                                            <div class="rx-chart-canvas-container">
+                                                <canvas id="decisionDriversChart"></canvas>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <!-- Segment Cards - Full Width -->
+                                    <div class="rx-chart-card full-width">
+                                        <div class="rx-chart-header">
+                                            <div>
+                                                <h3 class="rx-chart-title">HCP Segment Profiles</h3>
+                                                <p class="rx-chart-subtitle">Click a segment to highlight in the matrix above</p>
+                                            </div>
+                                        </div>
+                                        <div class="rx-segment-cards" id="rxSegmentCards">
+                                            <!-- Populated by JavaScript -->
+                                        </div>
+                                        
+                                        <!-- AI Insight Box -->
+                                        <div id="rxAIInsight">
+                                            <!-- Populated by JavaScript -->
+                                        </div>
+                                    </div>
+
+                                    <!-- Regional Heatmap - Full Width -->
+                                    <div class="rx-chart-card full-width">
+                                        <div class="rx-chart-header">
+                                            <div>
+                                                <h3 class="rx-chart-title">Regional Prescribing Intensity</h3>
+                                                <p class="rx-chart-subtitle">Diagnostic use, generic volume, and premium Rx by region</p>
+                                            </div>
+                                        </div>
+                                        <div class="rx-chart-body">
+                                            <div class="rx-heatmap-container" id="regionalHeatmap">
+                                                <!-- Populated by JavaScript -->
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Case Studies Tab -->
+                    <div id="caseStudiesTab" class="tab-content">
+                        <div class="tab-inner">
+                            <div class="case-studies-container">
+                                <!-- Header with Filters -->
+                                <div class="case-studies-header">
+                                    <h2 class="case-studies-title">Strategic Case Studies</h2>
+                                    <div class="case-studies-filters">
+                                        <div class="case-search-wrapper">
+                                            <i class="fas fa-search"></i>
+                                            <input type="text" id="caseStudySearch" class="case-search-input" 
+                                                   placeholder="Search case studies...">
+                                        </div>
+                                        <select id="caseStudyCategoryFilter" class="case-filter-select">
+                                            <option value="">All Categories</option>
+                                            <!-- Populated dynamically -->
+                                        </select>
+                                        <select id="caseStudyCompanyFilter" class="case-filter-select">
+                                            <option value="">All Companies</option>
+                                            <!-- Populated dynamically -->
+                                        </select>
+                                    </div>
+                                </div>
+
+                                <!-- Case Studies Content (populated by JS) -->
+                                <div id="caseStudiesContent">
+                                    <div class="case-studies-loading">
+                                        <i class="fas fa-spinner fa-spin"></i>
+                                        <p>Loading case studies...</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- HCP Database Tab -->
+                    <div id="hcpTab" class="tab-content">
+                        <div class="tab-inner">
+                            <!-- Top Search Bar -->
+                            <div class="hcp-search-header">
+                                <div class="hcp-search-controls">
+                                    <input type="text" id="hcpSearch" class="hcp-search-input" 
+                                           placeholder="Search hospitals, clinics, cities, states...">
+                                    <select id="therapyAreaFilter" class="therapy-filter-dropdown">
+                                        <option value="">All Therapy Areas</option>
+                                        <!-- Populated dynamically -->
+                                    </select>
+                                    <button id="clearHCPSearch" class="clear-hcp-search-btn">
+                                        <i class="fas fa-times"></i> Clear
+                                    </button>
+                                </div>
+                            </div>
+                            
+                            <!-- Split Layout: List + Map -->
+                            <div class="hcp-split-layout">
+                                <!-- Left Panel - Location Cards -->
+                                <div class="hcp-list-panel">
+                                    <div class="list-header">
+                                        <h3>All Locations</h3>
+                                        <!-- Results Count Pill moved here -->
+                                        <button class="results-count-pill" id="resultsCount">
+                                            <span id="resultsNumber">0</span> Results
+                                        </button>
+                                    </div>
+                                    <div id="hcpList" class="hcp-list">
+                                        <!-- Populated dynamically with result cards -->
+                                    </div>
+                                </div>
+                                
+                                <!-- Right Panel - Interactive Map -->
+                                <div class="hcp-map-panel">
+                                    <div id="mapContainer" class="map-container">
+                                        <!-- Leaflet map will be rendered here -->
+                                    </div>
+                                    <div class="map-controls">
+                                        <button id="resetMapView" class="map-control-btn" title="Reset View">
+                                            <i class="fas fa-home"></i> Reset View
+                                        </button>
+                                        <button id="toggleClusters" class="map-control-btn" title="Toggle Clustering">
+                                            <i class="fas fa-layer-group"></i> 
+                                            <span id="clusterToggleText">Cluster: On</span>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- Sourcing Tab -->
+                    <div id="sourcingTab" class="tab-content">
+                        <div class="sourcing-container">
+                            <!-- Header with Search -->
+                            <div class="sourcing-header">
+                                <div class="sourcing-header-top">
+                                    <div class="sourcing-title-area">
+                                        <h2><i class="fas fa-handshake"></i> Service Provider Directory</h2>
+                                        <p class="sourcing-subtitle">Find and engage vendors for pharma sales & marketing services</p>
+                                    </div>
+                                    <div class="sourcing-search-bar">
+                                        <div class="sourcing-search-wrapper">
+                                            <i class="fas fa-search sourcing-search-icon"></i>
+                                            <input type="text" id="sourcingSearch" class="sourcing-search-input" 
+                                                   placeholder="Search vendors by name, service, or location...">
+                                        </div>
+                                        <select id="sourcingSortBy" class="sourcing-filter-select">
+                                            <option value="order">Default Order</option>
+                                            <option value="name">Name (A-Z)</option>
+                                            <option value="recent">Recently Added</option>
+                                        </select>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Category Filter Pills -->
+                            <div class="sourcing-category-pills" id="sourcingCategoryPills">
+                                <!-- Populated by JavaScript -->
+                            </div>
+
+                            <!-- Vendors Grid -->
+                            <div class="sourcing-vendors-container">
+                                <div class="vendors-grid" id="sourcingVendorsGrid">
+                                    <div class="sourcing-loading">
+                                        <i class="fas fa-spinner fa-spin"></i>
+                                        <p>Loading service providers...</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- RFP Modal -->
+    <div id="rfpModalOverlay" class="rfp-modal-overlay">
+        <div class="rfp-modal">
+            <div class="rfp-modal-header">
+                <div class="rfp-modal-title">
+                    <h2 id="rfpModalVendorName">Send RFP</h2>
+                    <span id="rfpModalVendorCategory">Service Category</span>
+                </div>
+                <button class="rfp-modal-close" id="rfpModalClose">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="rfp-modal-body">
+                <!-- Template Selector -->
+                <div class="rfp-template-selector">
+                    <label for="rfpTemplateSelect">RFP Template</label>
+                    <select id="rfpTemplateSelect" class="rfp-template-select">
+                        <!-- Populated by JavaScript -->
+                    </select>
+                </div>
+
+                <!-- Dynamic Form Container -->
+                <div id="rfpFormContainer">
+                    <!-- Form sections populated by JavaScript -->
+                </div>
+            </div>
+            <div class="rfp-modal-footer">
+                <div class="rfp-modal-actions-left">
+                    <button class="rfp-btn rfp-btn-secondary" onclick="Sourcing.saveRfpDraft()">
+                        <i class="fas fa-save"></i> Save Draft
+                    </button>
+                </div>
+                <div class="rfp-modal-actions-right">
+                    <button class="rfp-btn rfp-btn-secondary" onclick="Sourcing.closeRfpModal()">
+                        Cancel
+                    </button>
+                    <button class="rfp-btn rfp-btn-secondary" onclick="Sourcing.generatePdf()">
+                        <i class="fas fa-file-pdf"></i> Download PDF
+                    </button>
+                    <button class="rfp-btn rfp-btn-primary" onclick="Sourcing.sendEmail()">
+                        <i class="fas fa-envelope"></i> Send Email
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Case Study Modal -->
+    <div id="caseStudyModal" class="case-modal-overlay">
+        <div class="case-modal">
+            <div class="case-modal-header">
+                <button id="caseStudyModalClose" class="case-modal-close">
+                    <i class="fas fa-times"></i>
+                </button>
+                <div class="case-modal-badges" id="modalCategoryBadge">
+                    <!-- Category and difficulty badges -->
+                </div>
+                <h2 class="case-modal-title" id="modalTitle">Case Study Title</h2>
+                <p class="case-modal-subtitle" id="modalSubtitle">Case study subtitle</p>
+            </div>
+            <div class="case-modal-body">
+                <!-- Quick Facts & Key Takeaways Row -->
+                <div class="case-modal-top-row">
+                    <div class="case-quick-facts">
+                        <h4><i class="fas fa-clipboard-list"></i> Quick Facts</h4>
+                        <div id="modalQuickFacts">
+                            <!-- Populated by JS -->
+                        </div>
+                    </div>
+                    <div class="case-key-takeaways">
+                        <h4><i class="fas fa-lightbulb"></i> Key Takeaways</h4>
+                        <div id="modalKeyTakeaways">
+                            <!-- Populated by JS -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Pull Quote (if exists) -->
+                <div id="modalPullQuote"></div>
+
+                <!-- The Situation Section -->
+                <div class="case-section">
+                    <div class="case-section-header">
+                        <div class="case-section-icon situation">
+                            <i class="fas fa-map-marker-alt"></i>
+                        </div>
+                        <h3 class="case-section-title">The Situation</h3>
+                    </div>
+                    <div class="case-section-content" id="modalSituation">
+                        <!-- Populated by JS -->
+                    </div>
+                </div>
+
+                <!-- The Strategy Section -->
+                <div class="case-section">
+                    <div class="case-section-header">
+                        <div class="case-section-icon strategy">
+                            <i class="fas fa-chess"></i>
+                        </div>
+                        <h3 class="case-section-title">The Strategy</h3>
+                    </div>
+                    <div class="case-section-content" id="modalStrategy">
+                        <!-- Populated by JS -->
+                    </div>
+                </div>
+
+                <!-- The Outcome Section -->
+                <div class="case-section">
+                    <div class="case-section-header">
+                        <div class="case-section-icon outcome">
+                            <i class="fas fa-chart-line"></i>
+                        </div>
+                        <h3 class="case-section-title">The Outcome</h3>
+                    </div>
+                    <div class="case-section-content" id="modalOutcome">
+                        <!-- Populated by JS -->
+                    </div>
+                </div>
+
+                <!-- Tags -->
+                <div class="case-modal-tags" id="modalTags">
+                    <!-- Populated by JS -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Load JavaScript -->
+    <script src="js/auth.js"></script>
+    <script src="js/data.js"></script>
+    <script src="js/tags.js"></script>
+    <script src="js/charts.js"></script>
+    <script src="js/map.js"></script>
+    <script src="js/regional-insights.js"></script>
+    <script src="js/rx-behavior.js"></script>
+    <script src="js/competitor-intel.js"></script>
+    <script src="js/case-studies.js"></script>
+    <script src="js/sourcing.js"></script>
+    <!-- jsPDF for PDF generation -->
+    <script src="https://cdn.jsdelivr.net/npm/jspdf@latest/dist/jspdf.umd.min.js"></script>
+    <script src="js/app.js"></script>
+    
+    <!-- AI Assistant (Gemini LLM Integration) -->
+    <script src="js/supabase-config.js"></script>
+    <script src="js/ai-assistant.js"></script>
+</body>
+</html>

@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Therapy Area Audit Tool</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css">
+    <style>
+        .loader {
+            border: 3px solid #f3f4f6;
+            border-top: 3px solid #3b82f6;
+            border-radius: 50%;
+            width: 24px;
+            height: 24px;
+            animation: spin 1s linear infinite;
+            display: inline-block;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        .status-complete { color: #10b981; }
+        .status-pending { color: #6b7280; }
+        .status-running { color: #3b82f6; }
+    </style>
+</head>
+<body class="bg-gray-100 min-h-screen">
+    <div class="max-w-6xl mx-auto py-8 px-4">
+        <!-- Header -->
+        <div class="bg-white rounded-lg shadow-sm p-6 mb-6">
+            <div class="flex items-center justify-between">
+                <div>
+                    <h1 class="text-2xl font-bold text-gray-900">
+                        <i class="fas fa-search-dollar text-blue-600 mr-2"></i>
+                        Therapy Area Audit Tool
+                    </h1>
+                    <p class="text-gray-600 mt-1">Scan all tables to find records matching a therapy area name</p>
+                </div>
+                <a href="admin-dashboard.html" class="px-4 py-2 bg-gray-600 text-white rounded-lg hover:bg-gray-700">
+                    <i class="fas fa-arrow-left mr-2"></i>Back to Admin
+                </a>
+            </div>
+        </div>
+
+        <!-- Search Box -->
+        <div class="bg-white rounded-lg shadow-sm p-6 mb-6">
+            <div class="flex items-center gap-4">
+                <div class="flex-1">
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Therapy Area Name to Audit</label>
+                    <input type="text" id="therapyAreaInput" 
+                           class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                           placeholder="e.g., Cardiology"
+                           value="Cardiology">
+                </div>
+                <div class="pt-7">
+                    <button onclick="runAudit()" id="auditBtn"
+                            class="px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 font-medium">
+                        <i class="fas fa-play mr-2"></i>Run Audit
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Results Summary -->
+        <div id="summaryCard" class="bg-white rounded-lg shadow-sm p-6 mb-6 hidden">
+            <h2 class="text-lg font-semibold text-gray-900 mb-4">
+                <i class="fas fa-chart-pie text-green-600 mr-2"></i>
+                Audit Summary for "<span id="summaryTherapyName"></span>"
+            </h2>
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-4">
+                <div class="bg-blue-50 rounded-lg p-4 text-center">
+                    <div class="text-3xl font-bold text-blue-600" id="totalRecords">0</div>
+                    <div class="text-sm text-gray-600">Total Records</div>
+                </div>
+                <div class="bg-green-50 rounded-lg p-4 text-center">
+                    <div class="text-3xl font-bold text-green-600" id="tablesWithData">0</div>
+                    <div class="text-sm text-gray-600">Tables with Data</div>
+                </div>
+                <div class="bg-purple-50 rounded-lg p-4 text-center">
+                    <div class="text-3xl font-bold text-purple-600" id="tablesScanned">0</div>
+                    <div class="text-sm text-gray-600">Tables Scanned</div>
+                </div>
+                <div class="bg-orange-50 rounded-lg p-4 text-center">
+                    <div class="text-3xl font-bold text-orange-600" id="scanTime">0s</div>
+                    <div class="text-sm text-gray-600">Scan Time</div>
+                </div>
+            </div>
+            
+            <!-- Status Indicator -->
+            <div id="cascadeStatus" class="mt-4 p-4 rounded-lg hidden">
+                <!-- Will show cascade update status -->
+            </div>
+        </div>
+
+        <!-- Detailed Results -->
+        <div class="bg-white rounded-lg shadow-sm overflow-hidden">
+            <div class="px-6 py-4 border-b border-gray-200 bg-gray-50">
+                <h2 class="text-lg font-semibold text-gray-900">
+                    <i class="fas fa-table text-gray-600 mr-2"></i>
+                    Detailed Results by Table
+                </h2>
+            </div>
+            <div id="resultsContainer" class="p-6">
+                <p class="text-gray-500 text-center py-8">
+                    <i class="fas fa-info-circle mr-2"></i>
+                    Enter a therapy area name and click "Run Audit" to scan all tables
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // All tables to audit
+        const ALL_TABLES = [
+            // Core therapy area table
+            { name: 'therapy_areas', field: 'therapy_name', label: 'Therapy Areas (Master)', category: 'core' },
+            
+            // Market data tables
+            { name: 'market_size_growth', field: 'therapy_area', label: 'Market Size & Growth', category: 'market' },
+            { name: 'market_subsegments', field: 'therapy_area', label: 'Market Subsegments', category: 'market' },
+            { name: 'market_shares', field: 'therapy_area', label: 'Market Shares', category: 'market' },
+            
+            // Benchmark tables
+            { name: 'benchmarks', field: 'therapy_area', label: 'Benchmarks', category: 'benchmark' },
+            { name: 'benchmark_tables', field: 'therapy_area', label: 'Benchmark Tables', category: 'benchmark' },
+            { name: 'sales_force_benchmarks', field: 'therapy_area', label: 'Sales Force Benchmarks', category: 'benchmark' },
+            { name: 'hcp_segmentation', field: 'therapy_area', label: 'HCP Segmentation', category: 'benchmark' },
+            
+            // HCP tables
+            { name: 'hcp_locations', field: 'therapy_area', label: 'HCP Locations (Legacy)', category: 'hcp' },
+            { name: 'hcp_database', field: 'therapy_area', label: 'HCP Database (New)', category: 'hcp', multiField: true },
+            
+            // News tables
+            { name: 'news_items', field: 'therapy_area', label: 'News Items', category: 'news' },
+            { name: 'news_queries', field: 'therapy_area', label: 'News Queries', category: 'news' },
+            
+            // Other
+            { name: 'market_intel_commentary', field: 'therapy_area', label: 'Market Intel Commentary', category: 'other' },
+            { name: 'report_therapy_areas', field: 'therapy_area_id', label: 'Report Associations', category: 'reports', isJunction: true }
+        ];
+
+        // Category colors
+        const CATEGORY_COLORS = {
+            core: 'bg-purple-100 text-purple-800',
+            market: 'bg-blue-100 text-blue-800',
+            benchmark: 'bg-green-100 text-green-800',
+            hcp: 'bg-orange-100 text-orange-800',
+            news: 'bg-red-100 text-red-800',
+            reports: 'bg-yellow-100 text-yellow-800',
+            other: 'bg-gray-100 text-gray-800'
+        };
+
+        let therapyAreaId = null; // For junction table lookup
+
+        async function runAudit() {
+            const therapyAreaName = document.getElementById('therapyAreaInput').value.trim();
+            if (!therapyAreaName) {
+                alert('Please enter a therapy area name');
+                return;
+            }
+
+            const btn = document.getElementById('auditBtn');
+            btn.disabled = true;
+            btn.innerHTML = '<span class="loader mr-2"></span>Scanning...';
+
+            const startTime = Date.now();
+            const results = [];
+            let totalRecords = 0;
+            let tablesWithData = 0;
+
+            // First, get the therapy area ID for junction table lookup
+            try {
+                const taResponse = await fetch('tables/therapy_areas?limit=100');
+                const taData = await taResponse.json();
+                const ta = taData.data?.find(t => t.therapy_name === therapyAreaName);
+                if (ta) {
+                    therapyAreaId = ta.id;
+                }
+            } catch (e) {
+                console.error('Error fetching therapy areas:', e);
+            }
+
+            // Update results container to show progress
+            const container = document.getElementById('resultsContainer');
+            container.innerHTML = '<div class="space-y-3" id="progressList"></div>';
+            const progressList = document.getElementById('progressList');
+
+            // Scan each table
+            for (const table of ALL_TABLES) {
+                // Add progress row
+                const progressRow = document.createElement('div');
+                progressRow.id = `progress-${table.name}`;
+                progressRow.className = 'flex items-center justify-between p-3 bg-gray-50 rounded-lg';
+                progressRow.innerHTML = `
+                    <div class="flex items-center gap-3">
+                        <span class="loader"></span>
+                        <span class="font-medium">${table.label}</span>
+                        <span class="px-2 py-1 rounded text-xs ${CATEGORY_COLORS[table.category]}">${table.category}</span>
+                    </div>
+                    <span class="text-gray-400">Scanning...</span>
+                `;
+                progressList.appendChild(progressRow);
+
+                try {
+                    const count = await countRecords(table, therapyAreaName);
+                    results.push({ ...table, count });
+                    totalRecords += count;
+                    if (count > 0) tablesWithData++;
+
+                    // Update progress row
+                    progressRow.innerHTML = `
+                        <div class="flex items-center gap-3">
+                            <i class="fas fa-check-circle ${count > 0 ? 'text-green-500' : 'text-gray-400'}"></i>
+                            <span class="font-medium">${table.label}</span>
+                            <span class="px-2 py-1 rounded text-xs ${CATEGORY_COLORS[table.category]}">${table.category}</span>
+                        </div>
+                        <span class="${count > 0 ? 'text-green-600 font-semibold' : 'text-gray-400'}">${count} records</span>
+                    `;
+                } catch (error) {
+                    console.error(`Error scanning ${table.name}:`, error);
+                    progressRow.innerHTML = `
+                        <div class="flex items-center gap-3">
+                            <i class="fas fa-exclamation-circle text-red-500"></i>
+                            <span class="font-medium">${table.label}</span>
+                            <span class="px-2 py-1 rounded text-xs ${CATEGORY_COLORS[table.category]}">${table.category}</span>
+                        </div>
+                        <span class="text-red-500">Error</span>
+                    `;
+                    results.push({ ...table, count: 0, error: true });
+                }
+            }
+
+            const scanTime = ((Date.now() - startTime) / 1000).toFixed(1);
+
+            // Update summary
+            document.getElementById('summaryCard').classList.remove('hidden');
+            document.getElementById('summaryTherapyName').textContent = therapyAreaName;
+            document.getElementById('totalRecords').textContent = totalRecords;
+            document.getElementById('tablesWithData').textContent = tablesWithData;
+            document.getElementById('tablesScanned').textContent = ALL_TABLES.length;
+            document.getElementById('scanTime').textContent = scanTime + 's';
+
+            // Show cascade status
+            const cascadeStatus = document.getElementById('cascadeStatus');
+            cascadeStatus.classList.remove('hidden');
+            if (totalRecords > 0) {
+                cascadeStatus.className = 'mt-4 p-4 rounded-lg bg-green-50 border border-green-200';
+                cascadeStatus.innerHTML = `
+                    <div class="flex items-start gap-3">
+                        <i class="fas fa-check-circle text-green-600 text-xl mt-0.5"></i>
+                        <div>
+                            <h4 class="font-semibold text-green-800">✅ Cascade System Ready</h4>
+                            <p class="text-green-700 text-sm mt-1">
+                                When you rename "${therapyAreaName}" via the Therapy Area Management tool, 
+                                all <strong>${totalRecords} records</strong> across <strong>${tablesWithData} tables</strong> 
+                                will be automatically updated.
+                            </p>
+                            <p class="text-green-700 text-sm mt-2">
+                                <i class="fas fa-info-circle mr-1"></i>
+                                The cascade update system now covers ALL tables including news_items, news_queries, 
+                                hcp_database, and market_intel_commentary.
+                            </p>
+                        </div>
+                    </div>
+                `;
+            } else {
+                cascadeStatus.className = 'mt-4 p-4 rounded-lg bg-yellow-50 border border-yellow-200';
+                cascadeStatus.innerHTML = `
+                    <div class="flex items-start gap-3">
+                        <i class="fas fa-info-circle text-yellow-600 text-xl mt-0.5"></i>
+                        <div>
+                            <h4 class="font-semibold text-yellow-800">No Data Found</h4>
+                            <p class="text-yellow-700 text-sm mt-1">
+                                No records were found for "${therapyAreaName}". 
+                                This therapy area may not exist or may have a different name.
+                            </p>
+                        </div>
+                    </div>
+                `;
+            }
+
+            // Render final results table
+            renderResultsTable(results, therapyAreaName);
+
+            // Reset button
+            btn.disabled = false;
+            btn.innerHTML = '<i class="fas fa-play mr-2"></i>Run Audit';
+        }
+
+        async function countRecords(table, therapyAreaName) {
+            let count = 0;
+            let page = 1;
+
+            while (true) {
+                const response = await fetch(`tables/${table.name}?page=${page}&limit=100`);
+                const data = await response.json();
+
+                if (!data.data || data.data.length === 0) break;
+
+                for (const record of data.data) {
+                    let matches = false;
+
+                    if (table.isJunction && therapyAreaId) {
+                        // Junction table - match by therapy_area_id
+                        matches = record.therapy_area_id === therapyAreaId;
+                    } else if (table.multiField) {
+                        // HCP Database - check multiple fields
+                        matches = record.therapy_area === therapyAreaName ||
+                                  record.therapy_area_key === therapyAreaName ||
+                                  (Array.isArray(record.therapy_areas) && record.therapy_areas.includes(therapyAreaName));
+                    } else if (table.field === 'therapy_name') {
+                        // Master therapy_areas table
+                        matches = record.therapy_name === therapyAreaName;
+                    } else {
+                        // Standard therapy_area field
+                        matches = record[table.field] === therapyAreaName;
+                    }
+
+                    if (matches) count++;
+                }
+
+                if (data.data.length < 100) break;
+                page++;
+            }
+
+            return count;
+        }
+
+        function renderResultsTable(results, therapyAreaName) {
+            const container = document.getElementById('resultsContainer');
+            
+            // Group by category
+            const categories = {
+                core: { label: 'Core Tables', icon: 'fa-database', items: [] },
+                market: { label: 'Market Data', icon: 'fa-chart-line', items: [] },
+                benchmark: { label: 'Benchmarks', icon: 'fa-trophy', items: [] },
+                hcp: { label: 'HCP Database', icon: 'fa-hospital', items: [] },
+                news: { label: 'News Module', icon: 'fa-newspaper', items: [] },
+                reports: { label: 'Reports', icon: 'fa-file-alt', items: [] },
+                other: { label: 'Other', icon: 'fa-folder', items: [] }
+            };
+
+            results.forEach(r => {
+                categories[r.category].items.push(r);
+            });
+
+            let html = '<div class="space-y-6">';
+
+            for (const [key, cat] of Object.entries(categories)) {
+                if (cat.items.length === 0) continue;
+
+                const totalInCat = cat.items.reduce((sum, item) => sum + item.count, 0);
+                
+                html += `
+                    <div class="border rounded-lg overflow-hidden">
+                        <div class="bg-gray-50 px-4 py-3 flex items-center justify-between">
+                            <div class="flex items-center gap-2">
+                                <i class="fas ${cat.icon} text-gray-600"></i>
+                                <span class="font-semibold">${cat.label}</span>
+                            </div>
+                            <span class="px-3 py-1 rounded-full text-sm ${totalInCat > 0 ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-600'}">
+                                ${totalInCat} records
+                            </span>
+                        </div>
+                        <table class="w-full">
+                            <thead class="bg-gray-50 text-xs text-gray-500 uppercase">
+                                <tr>
+                                    <th class="px-4 py-2 text-left">Table</th>
+                                    <th class="px-4 py-2 text-left">Database Name</th>
+                                    <th class="px-4 py-2 text-left">Field(s)</th>
+                                    <th class="px-4 py-2 text-right">Records</th>
+                                    <th class="px-4 py-2 text-center">Status</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-gray-100">
+                `;
+
+                for (const item of cat.items) {
+                    const fieldDisplay = item.multiField 
+                        ? 'therapy_area, therapy_area_key, therapy_areas[]' 
+                        : item.field;
+                    
+                    html += `
+                        <tr class="${item.count > 0 ? 'bg-green-50' : ''}">
+                            <td class="px-4 py-3 font-medium">${item.label}</td>
+                            <td class="px-4 py-3 text-gray-600 font-mono text-sm">${item.name}</td>
+                            <td class="px-4 py-3 text-gray-600 font-mono text-sm">${fieldDisplay}</td>
+                            <td class="px-4 py-3 text-right font-semibold ${item.count > 0 ? 'text-green-600' : 'text-gray-400'}">${item.count}</td>
+                            <td class="px-4 py-3 text-center">
+                                ${item.error 
+                                    ? '<span class="text-red-500"><i class="fas fa-times-circle"></i> Error</span>'
+                                    : item.count > 0 
+                                        ? '<span class="text-green-500"><i class="fas fa-check-circle"></i> Has Data</span>'
+                                        : '<span class="text-gray-400"><i class="fas fa-minus-circle"></i> Empty</span>'
+                                }
+                            </td>
+                        </tr>
+                    `;
+                }
+
+                html += `
+                            </tbody>
+                        </table>
+                    </div>
+                `;
+            }
+
+            html += '</div>';
+
+            // Add export button
+            html += `
+                <div class="mt-6 flex justify-end">
+                    <button onclick="exportResults('${therapyAreaName}')" class="px-4 py-2 bg-gray-600 text-white rounded-lg hover:bg-gray-700">
+                        <i class="fas fa-download mr-2"></i>Export Results
+                    </button>
+                </div>
+            `;
+
+            container.innerHTML = html;
+        }
+
+        function exportResults(therapyAreaName) {
+            const summary = {
+                therapyArea: therapyAreaName,
+                auditDate: new Date().toISOString(),
+                totalRecords: document.getElementById('totalRecords').textContent,
+                tablesWithData: document.getElementById('tablesWithData').textContent,
+                tablesScanned: document.getElementById('tablesScanned').textContent,
+                scanTime: document.getElementById('scanTime').textContent
+            };
+
+            const blob = new Blob([JSON.stringify(summary, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `therapy-area-audit-${therapyAreaName.replace(/[^a-zA-Z0-9]/g, '-')}-${Date.now()}.json`;
+            a.click();
+        }
+
+        // Auto-run on load if URL has parameter
+        const urlParams = new URLSearchParams(window.location.search);
+        const autoAudit = urlParams.get('audit');
+        if (autoAudit) {
+            document.getElementById('therapyAreaInput').value = autoAudit;
+            setTimeout(runAudit, 500);
+        }
+    </script>
+</body>
+</html>

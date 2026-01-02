@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>News Sources Manager - Market Monitoring</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/admin.css">
+    <link rel="stylesheet" href="css/modals.css">
+    <link rel="stylesheet" href="css/news-admin.css">
+    <!-- Font Awesome for icons -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body class="admin-body">
+    <!-- Admin Header -->
+    <header class="admin-header">
+        <div class="header-left">
+            <div class="logo-section">
+                <i class="fas fa-rss"></i>
+                <span>News Sources Manager</span>
+            </div>
+            <a href="admin-dashboard.html" class="back-link">
+                <i class="fas fa-arrow-left"></i> Back to Dashboard
+            </a>
+        </div>
+        <div class="header-right">
+            <div class="user-info" id="userInfo">
+                <div class="user-avatar">
+                    <img id="userAvatar" src="" alt="User">
+                </div>
+                <div class="user-details">
+                    <span class="user-name" id="userName">Loading...</span>
+                    <span class="user-role">Admin</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <div class="sources-manager-container">
+        <!-- Header -->
+        <div class="manager-header">
+            <h1><i class="fas fa-rss"></i> News Sources</h1>
+            <div class="manager-controls">
+                <input type="text" id="sourceSearch" class="nm-input" placeholder="Search sources..." style="width: 250px;">
+                <button id="addSourceBtn" class="nm-btn nm-btn-primary">
+                    <i class="fas fa-plus"></i> Add Source
+                </button>
+                <a href="news-manager.html" class="nm-btn nm-btn-secondary">
+                    <i class="fas fa-tasks"></i> News Manager
+                </a>
+            </div>
+        </div>
+
+        <!-- Sources Table -->
+        <div class="manager-table-container">
+            <table class="manager-table" id="sourcesTable">
+                <thead>
+                    <tr>
+                        <th>Name</th>
+                        <th>Type</th>
+                        <th>Geography</th>
+                        <th>Tier</th>
+                        <th>Weight</th>
+                        <th>Active</th>
+                        <th>Last Fetch</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="sourcesTableBody">
+                    <tr>
+                        <td colspan="8" style="text-align: center; padding: 40px;">
+                            <i class="fas fa-spinner fa-spin" style="font-size: 32px; color: #6fa8dc;"></i>
+                            <p style="margin-top: 12px; color: #999;">Loading sources...</p>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Modal for Add/Edit Source -->
+    <div class="nm-modal" id="sourceModal">
+        <div class="nm-modal-overlay"></div>
+        <div class="nm-modal-content">
+            <!-- Content will be dynamically inserted -->
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="js/auth.js"></script>
+    <script src="js/news-engine-service.js"></script>
+    <script src="js/news-sources-manager.js"></script>
+</body>
+</html>

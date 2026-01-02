@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Test Market Shares</title>
+    <style>
+        body { font-family: Arial; padding: 20px; }
+        .success { color: green; }
+        .error { color: red; }
+        pre { background: #f4f4f4; padding: 10px; overflow-x: auto; }
+    </style>
+</head>
+<body>
+    <h1>Market Shares Test</h1>
+    <div id="output"></div>
+
+    <script src="js/data.js"></script>
+    <script>
+        async function test() {
+            const output = document.getElementById('output');
+            const therapyArea = 'Cardiac/Cardiology';
+            
+            try {
+                // Step 1: Get raw data
+                output.innerHTML += '<h2>Step 1: Fetch Raw Market Shares</h2>';
+                const result = await API.getMarketShares(therapyArea);
+                const data = result.data || [];
+                
+                output.innerHTML += `<p class="${data.length > 0 ? 'success' : 'error'}">Total records: ${data.length}</p>`;
+                
+                if (data.length === 0) {
+                    output.innerHTML += '<p class="error">❌ NO DATA FOUND IN DATABASE!</p>';
+                    return;
+                }
+                
+                // Step 2: Analyze data structure
+                output.innerHTML += '<h2>Step 2: Data Structure Analysis</h2>';
+                const sample = data[0];
+                output.innerHTML += '<p>First record:</p>';
+                output.innerHTML += `<pre>${JSON.stringify(sample, null, 2)}</pre>`;
+                
+                // Check field names
+                output.innerHTML += '<p>Fields in data:</p>';
+                output.innerHTML += `<pre>${JSON.stringify(Object.keys(sample), null, 2)}</pre>`;
+                
+                // Step 3: Group by period_type
+                output.innerHTML += '<h2>Step 3: Group by Period Type</h2>';
+                const quarterlyRecords = data.filter(d => d.period_type === 'Quarter');
+                const yearlyRecords = data.filter(d => d.period_type === 'Year');
+                
+                output.innerHTML += `<p>Quarterly records: ${quarterlyRecords.length}</p>`;
+                output.innerHTML += `<p>Yearly records: ${yearlyRecords.length}</p>`;
+                
+                // Step 4: Check yearly periods
+                if (yearlyRecords.length > 0) {
+                    output.innerHTML += '<h2>Step 4: Yearly Data Details</h2>';
+                    const yearlyPeriods = [...new Set(yearlyRecords.map(r => r.period))].sort();
+                    output.innerHTML += '<p>Yearly periods available:</p>';
+                    output.innerHTML += `<pre>${JSON.stringify(yearlyPeriods, null, 2)}</pre>`;
+                    
+                    // Show data for one year
+                    const testYear = yearlyPeriods[yearlyPeriods.length - 1];
+                    const yearData = yearlyRecords.filter(r => r.period === testYear);
+                    output.innerHTML += `<p>Data for year ${testYear} (${yearData.length} records):</p>`;
+                    output.innerHTML += `<pre>${JSON.stringify(yearData, null, 2)}</pre>`;
+                    
+                    // Step 5: Extract chart data
+                    output.innerHTML += '<h2>Step 5: Chart Data Extraction</h2>';
+                    const labels = yearData.map(item => item.company_name);
+                    const values = yearData.map(item => parseFloat(item.market_share));
+                    
+                    output.innerHTML += '<p>Labels (company_name field):</p>';
+                    output.innerHTML += `<pre>${JSON.stringify(labels, null, 2)}</pre>`;
+                    
+                    output.innerHTML += '<p>Values (market_share field):</p>';
+                    output.innerHTML += `<pre>${JSON.stringify(values, null, 2)}</pre>`;
+                    
+                    // Check for problems
+                    const hasUndefinedLabels = labels.some(l => !l || l === 'undefined');
+                    const hasNaNValues = values.some(v => isNaN(v));
+                    const total = values.reduce((sum, v) => sum + v, 0);
+                    
+                    output.innerHTML += `<p class="${hasUndefinedLabels ? 'error' : 'success'}">
+                        Has undefined labels: ${hasUndefinedLabels ? '❌ YES' : '✅ NO'}
+                    </p>`;
+                    output.innerHTML += `<p class="${hasNaNValues ? 'error' : 'success'}">
+                        Has NaN values: ${hasNaNValues ? '❌ YES' : '✅ NO'}
+                    </p>`;
+                    output.innerHTML += `<p class="${Math.abs(total - 100) < 1 ? 'success' : 'error'}">
+                        Total percentage: ${total.toFixed(2)}% (should be ~100%)
+                    </p>`;
+                    
+                } else {
+                    output.innerHTML += '<p class="error">❌ NO YEARLY RECORDS FOUND!</p>';
+                    output.innerHTML += '<p>This means market_shares table only has quarterly data.</p>';
+                }
+                
+            } catch (error) {
+                output.innerHTML += `<h2 class="error">ERROR</h2>`;
+                output.innerHTML += `<pre>${error.message}\n${error.stack}</pre>`;
+            }
+        }
+        
+        test();
+    </script>
+</body>
+</html>

@@ -1,0 +1,1277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard - Market Monitoring</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/admin.css">
+    <link rel="stylesheet" href="css/modals.css">
+    <!-- Chart.js for visualizations -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <!-- Font Awesome for icons -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body class="admin-body">
+    <!-- Admin Header -->
+    <header class="admin-header">
+        <div class="header-left">
+            <div class="logo-section">
+                <i class="fas fa-chart-line"></i>
+                <span>Market Monitoring</span>
+            </div>
+            <span class="admin-badge">
+                <i class="fas fa-shield-alt"></i> Administrator
+            </span>
+        </div>
+        <div class="header-right">
+            <div class="user-info" id="userInfo">
+                <div class="user-avatar">
+                    <img id="userAvatar" src="" alt="User">
+                </div>
+                <div class="user-details">
+                    <span class="user-name" id="userName">Loading...</span>
+                    <span class="user-role" id="userRole">Admin</span>
+                </div>
+                <button class="dropdown-btn" id="userMenuBtn">
+                    <i class="fas fa-chevron-down"></i>
+                </button>
+            </div>
+            <div class="user-dropdown hidden" id="userDropdown">
+                <a href="#" class="dropdown-item">
+                    <i class="fas fa-user"></i> Profile
+                </a>
+                <a href="#" class="dropdown-item">
+                    <i class="fas fa-cog"></i> Settings
+                </a>
+                <div class="dropdown-divider"></div>
+                <a href="#" class="dropdown-item" id="logoutBtn">
+                    <i class="fas fa-sign-out-alt"></i> Logout
+                </a>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Layout -->
+    <div class="admin-layout">
+        <!-- Sidebar Navigation -->
+        <aside class="admin-sidebar">
+            <nav class="sidebar-nav">
+                <a href="#overview" class="nav-item active" data-section="overview">
+                    <i class="fas fa-th-large"></i>
+                    <span>Overview</span>
+                </a>
+                <a href="#data-upload" class="nav-item" data-section="data-upload">
+                    <i class="fas fa-cloud-upload-alt"></i>
+                    <span>Data Upload</span>
+                </a>
+                <a href="#therapy-areas" class="nav-item" data-section="therapy-areas">
+                    <i class="fas fa-pills"></i>
+                    <span>Therapy Areas</span>
+                </a>
+                <a href="#hcp-locations" class="nav-item" data-section="hcp-locations">
+                    <i class="fas fa-hospital"></i>
+                    <span>HCP Locations</span>
+                </a>
+                <a href="#market-intel" class="nav-item" data-section="market-intel">
+                    <i class="fas fa-chart-line"></i>
+                    <span>Market Intel Commentary</span>
+                </a>
+                <a href="#reports" class="nav-item" data-section="reports">
+                    <i class="fas fa-file-alt"></i>
+                    <span>Reports</span>
+                </a>
+                <a href="#tags" class="nav-item" data-section="tags">
+                    <i class="fas fa-tags"></i>
+                    <span>Tag Management</span>
+                </a>
+                <a href="#users" class="nav-item" data-section="users">
+                    <i class="fas fa-users"></i>
+                    <span>User Management</span>
+                </a>
+                <div class="nav-divider"></div>
+                <a href="therapy-area-modal.html" class="nav-item nav-secondary">
+                    <i class="fas fa-sitemap"></i>
+                    <span>Advanced Therapy Areas</span>
+                </a>
+                <a href="admin-data-management.html" class="nav-item nav-secondary">
+                    <i class="fas fa-database"></i>
+                    <span>Database Admin Tool</span>
+                </a>
+                <a href="market-intel-manager.html" class="nav-item nav-secondary">
+                    <i class="fas fa-chart-line"></i>
+                    <span>Market Intel Manager</span>
+                </a>
+                <a href="competitor-intel-manager.html" class="nav-item nav-secondary">
+                    <i class="fas fa-users"></i>
+                    <span>Competitor Intel Manager</span>
+                </a>
+                <a href="rx-behavior-manager.html" class="nav-item nav-secondary">
+                    <i class="fas fa-user-md"></i>
+                    <span>HCP Behavior Manager</span>
+                </a>
+                <a href="regional-insights-manager.html" class="nav-item nav-secondary">
+                    <i class="fas fa-map-marked-alt"></i>
+                    <span>Regional Insights Manager</span>
+                </a>
+                <a href="case-studies-manager.html" class="nav-item nav-secondary">
+                    <i class="fas fa-book-open"></i>
+                    <span>Case Studies Manager</span>
+                </a>
+                <a href="sourcing-manager.html" class="nav-item nav-secondary">
+                    <i class="fas fa-handshake"></i>
+                    <span>Sourcing Manager</span>
+                </a>
+                <a href="dashboard.html" class="nav-item nav-secondary">
+                    <i class="fas fa-chart-bar"></i>
+                    <span>User Dashboard</span>
+                </a>
+                <a href="#settings" class="nav-item nav-secondary" data-section="settings">
+                    <i class="fas fa-cog"></i>
+                    <span>Settings</span>
+                </a>
+            </nav>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="admin-content">
+            <!-- Overview Section -->
+            <section id="overview-section" class="content-section active">
+                <div class="section-header">
+                    <h1>Dashboard Overview</h1>
+                    <p>Platform statistics and quick actions</p>
+                </div>
+
+                <!-- Stats Grid -->
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-icon therapy-icon">
+                            <i class="fas fa-pills"></i>
+                        </div>
+                        <div class="stat-details">
+                            <h3 id="therapyCount">--</h3>
+                            <p>Therapy Areas</p>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon hcp-icon">
+                            <i class="fas fa-hospital"></i>
+                        </div>
+                        <div class="stat-details">
+                            <h3 id="hcpCount">--</h3>
+                            <p>HCP Locations</p>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon report-icon">
+                            <i class="fas fa-file-pdf"></i>
+                        </div>
+                        <div class="stat-details">
+                            <h3 id="reportCount">--</h3>
+                            <p>Reports</p>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon user-icon">
+                            <i class="fas fa-users"></i>
+                        </div>
+                        <div class="stat-details">
+                            <h3 id="userCount">--</h3>
+                            <p>Active Users</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Quick Actions -->
+                <div class="quick-actions">
+                    <h2>Quick Actions</h2>
+                    <div class="actions-grid">
+                        <button class="action-btn" data-navigate="data-upload">
+                            <i class="fas fa-cloud-upload-alt"></i>
+                            <span>Upload Data</span>
+                        </button>
+                        <a href="therapy-area-modal.html" class="action-btn" style="text-decoration: none; display: flex; flex-direction: column; align-items: center; justify-content: center;">
+                            <i class="fas fa-pills"></i>
+                            <span>Manage Therapy Areas</span>
+                        </a>
+                        <button class="action-btn" data-navigate="hcp-locations">
+                            <i class="fas fa-map-marker-alt"></i>
+                            <span>Add HCP Location</span>
+                        </button>
+                        <button class="action-btn" data-navigate="reports">
+                            <i class="fas fa-file-upload"></i>
+                            <span>Upload Report</span>
+                        </button>
+                        <a href="admin-data-management.html" class="action-btn" style="text-decoration: none; display: flex; flex-direction: column; align-items: center; justify-content: center;">
+                            <i class="fas fa-database"></i>
+                            <span>Database Admin Tool</span>
+                        </a>
+                        <a href="market-data-manager.html" class="action-btn" style="text-decoration: none; display: flex; flex-direction: column; align-items: center; justify-content: center;">
+                            <i class="fas fa-chart-line"></i>
+                            <span>Market Data Manager</span>
+                        </a>
+                        <a href="rx-behavior-manager.html" class="action-btn" style="text-decoration: none; display: flex; flex-direction: column; align-items: center; justify-content: center;">
+                            <i class="fas fa-user-md"></i>
+                            <span>HCP Behavior Manager</span>
+                        </a>
+                        <a href="competitor-intel-manager.html" class="action-btn" style="text-decoration: none; display: flex; flex-direction: column; align-items: center; justify-content: center; background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%); color: white;">
+                            <i class="fas fa-users"></i>
+                            <span>Competitor Intel Manager</span>
+                        </a>
+                        <a href="ai-settings-manager.html" class="action-btn" style="text-decoration: none; display: flex; flex-direction: column; align-items: center; justify-content: center; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white;">
+                            <i class="fas fa-robot"></i>
+                            <span>AI Assistant Settings</span>
+                        </a>
+                    </div>
+                </div>
+
+                <!-- News Engine Section -->
+                <div class="news-engine-section">
+                    <h2><i class="fas fa-newspaper"></i> News Engine</h2>
+                    
+                    <!-- Health Widgets -->
+                    <div class="news-health-widgets">
+                        <div class="news-widget published">
+                            <div class="widget-icon">
+                                <i class="fas fa-check-circle"></i>
+                            </div>
+                            <div class="widget-content">
+                                <h3 id="newsPublishedTodayCount">--</h3>
+                                <p>Published Today</p>
+                            </div>
+                        </div>
+                        <div class="news-widget review">
+                            <div class="widget-icon">
+                                <i class="fas fa-exclamation-circle"></i>
+                            </div>
+                            <div class="widget-content">
+                                <h3 id="newsNeedsReviewCount">--</h3>
+                                <p>Needs Review</p>
+                            </div>
+                        </div>
+                        <div class="news-widget ingestion">
+                            <div class="widget-icon">
+                                <i class="fas fa-sync-alt"></i>
+                            </div>
+                            <div class="widget-content">
+                                <h3 id="newsLastRunStatus">--</h3>
+                                <p>Last Ingestion Run</p>
+                                <span class="widget-time" id="newsLastRunTime">--</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Quick Links -->
+                    <div class="news-quick-links">
+                        <a href="news-manager.html" class="news-link news-link-primary">
+                            <i class="fas fa-tasks"></i>
+                            <span>News Manager</span>
+                            <small>Main cockpit for curation</small>
+                        </a>
+                        <a href="news-sources-manager.html" class="news-link">
+                            <i class="fas fa-rss"></i>
+                            <span>Sources Manager</span>
+                            <small>Manage RSS feeds & scrapers</small>
+                        </a>
+                        <a href="news-queries-manager.html" class="news-link">
+                            <i class="fas fa-search"></i>
+                            <span>Queries Manager</span>
+                            <small>Manage search queries</small>
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Recent Activity -->
+                <div class="recent-activity">
+                    <h2>Recent Activity</h2>
+                    <div class="activity-list" id="activityList">
+                        <div class="activity-item">
+                            <i class="fas fa-check-circle activity-success"></i>
+                            <div class="activity-content">
+                                <p><strong>Data Upload</strong> - 30 HCP locations added</p>
+                                <span class="activity-time">2 hours ago</span>
+                            </div>
+                        </div>
+                        <div class="activity-item">
+                            <i class="fas fa-info-circle activity-info"></i>
+                            <div class="activity-content">
+                                <p><strong>Report Published</strong> - Cardiology 2026 Strategic Roadmap</p>
+                                <span class="activity-time">5 hours ago</span>
+                            </div>
+                        </div>
+                        <div class="activity-item">
+                            <i class="fas fa-user-check activity-success"></i>
+                            <div class="activity-content">
+                                <p><strong>User Login</strong> - Standard User accessed dashboard</p>
+                                <span class="activity-time">1 day ago</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Data Upload Section -->
+            <section id="data-upload-section" class="content-section">
+                <div class="section-header">
+                    <h1>Data Upload</h1>
+                    <p>Upload and manage data from Excel files</p>
+                </div>
+
+                <div class="upload-container">
+                    <div class="upload-tabs">
+                        <button class="upload-tab active" data-upload-type="market-data">Market Data</button>
+                        <button class="upload-tab" data-upload-type="hcp-data">HCP Locations</button>
+                        <button class="upload-tab" data-upload-type="benchmark-data">Performance Benchmarks</button>
+                        <button class="upload-tab" data-upload-type="competitors-data">Competitors</button>
+                        <button class="upload-tab" data-upload-type="report-data">Reports</button>
+                    </div>
+
+                    <div class="upload-content">
+                        <div class="upload-zone" id="uploadZone">
+                            <i class="fas fa-cloud-upload-alt upload-icon"></i>
+                            <h3>Drag & Drop Files Here</h3>
+                            <p>or click to browse</p>
+                            <input type="file" id="fileInput" accept=".xlsx,.xls,.csv,.json" hidden multiple>
+                            <button class="browse-btn" id="browseBtn">Browse Files</button>
+                            <p class="upload-note" id="uploadNote">Supported formats: JSON (.json), Excel (.xlsx, .xls), CSV</p>
+                        </div>
+
+                        <div class="upload-instructions" id="uploadInstructions">
+                            <h3>Upload Instructions</h3>
+                            <div id="marketDataInstructions" class="upload-type-instructions">
+                                <ul>
+                                    <li><i class="fas fa-check"></i> Upload JSON file with market data for a therapy area</li>
+                                    <li><i class="fas fa-check"></i> File must contain: Year, Quarter, Therapy Area, Segment, INR Crores</li>
+                                    <li><i class="fas fa-check"></i> System will auto-generate yearly aggregates and market shares</li>
+                                    <li><i class="fas fa-check"></i> Existing data for that therapy area will be replaced</li>
+                                    <li><i class="fas fa-check"></i> Maximum file size: 10MB per file</li>
+                                </ul>
+                                <p style="margin-top: 10px; color: #666; font-size: 13px;">
+                                    <strong>Example file:</strong> <code>data/Market_Data_Cardiac_Cardiology.json</code>
+                                </p>
+                                <a href="market-data-manager.html" style="display: inline-block; margin-top: 15px; padding: 8px 16px; background: #3b82f6; color: white; text-decoration: none; border-radius: 6px; font-size: 14px; font-weight: 500;">
+                                    <i class="fas fa-table mr-2"></i>View & Manage Uploaded Market Data
+                                </a>
+                            </div>
+                            <div id="hcpDataInstructions" class="upload-type-instructions" style="display: none;">
+                                <ul>
+                                    <li><i class="fas fa-check"></i> Upload JSON file with comprehensive HCP facility data</li>
+                                    <li><i class="fas fa-check"></i> <strong>Required fields:</strong> Hospital_Clinic_Name, City, State, Hospital_Type, Therapy_Area_Key</li>
+                                    <li><i class="fas fa-check"></i> <strong>Hospital_Type:</strong> Must be "Clinic", "Hospital", or "Medical College"</li>
+                                    <li><i class="fas fa-check"></i> <strong>Coordinates:</strong> Latitude and Longitude (facilities without coordinates won't appear on map)</li>
+                                    <li><i class="fas fa-check"></i> <strong>Phone numbers:</strong> Phone #1 through Phone #5 (will be normalized to array)</li>
+                                    <li><i class="fas fa-check"></i> <strong>Therapy areas:</strong> Therapy Area-1 through Therapy Area-N (dynamically detected and normalized)</li>
+                                    <li><i class="fas fa-check"></i> <strong>Auto-normalization:</strong> Website URLs, email validation, coordinate validation, phone de-duplication</li>
+                                    <li><i class="fas fa-check"></i> System validates and normalizes all data automatically</li>
+                                    <li><i class="fas fa-check"></i> Maximum file size: 10MB per file</li>
+                                </ul>
+                                <p style="margin-top: 15px; padding: 12px; background: #f0f7fb; border-left: 4px solid #6fa8dc; border-radius: 4px; color: #2c2c2c; font-size: 13px;">
+                                    <strong><i class="fas fa-info-circle" style="color: #6fa8dc;"></i> Example file:</strong> <code>data/hospital_directory.json</code><br>
+                                    <strong>Sample structure:</strong> Hospital_Clinic_Name, Latitude, Longitude, Full_Address, Hospital_Type, HCP_Count, Website, City_State, City, State, Phone #1-5, Email, Therapy_Area_Key, Therapy Area-1 to N
+                                </p>
+                                <div style="margin-top: 15px; display: flex; gap: 10px;">
+                                    <a href="hcp-data-manager.html" style="display: inline-flex; align-items: center; gap: 8px; padding: 8px 16px; background: #3b82f6; color: white; text-decoration: none; border-radius: 6px; font-size: 14px; font-weight: 500;">
+                                        <i class="fas fa-table"></i>Manage HCP Database
+                                    </a>
+                                    <a href="setup-hcp-database-table.html" style="display: inline-flex; align-items: center; gap: 8px; padding: 8px 16px; background: #6b7280; color: white; text-decoration: none; border-radius: 6px; font-size: 14px; font-weight: 500;">
+                                        <i class="fas fa-database"></i>Setup Database Table
+                                    </a>
+                                </div>
+                            </div>
+                            <div id="benchmarkDataInstructions" class="upload-type-instructions" style="display: none;">
+                                <ul>
+                                    <li><i class="fas fa-check"></i> Upload multiple JSON files for a single therapy area</li>
+                                    <li><i class="fas fa-check"></i> Each file must contain: "Therapy Area" and "Topic" columns</li>
+                                    <li><i class="fas fa-check"></i> Valid topics: Market Overview, Field Force Productivity, Field Force Coverage, Other Field Force KPIs, Patient Support, Investment and ROI, Capability Gap</li>
+                                    <li><i class="fas fa-check"></i> All files must have the same therapy area</li>
+                                    <li><i class="fas fa-check"></i> System supports variable column schemas per topic</li>
+                                    <li><i class="fas fa-check"></i> Existing benchmarks for that therapy area will be replaced</li>
+                                    <li><i class="fas fa-check"></i> Maximum: 10MB per file, up to 10 files at once</li>
+                                </ul>
+                                <p style="margin-top: 10px; color: #666; font-size: 13px;">
+                                    <strong>Example files:</strong> <code>data/benchmarks/Cardiology_*.json</code>
+                                </p>
+                                <a href="benchmark-data-manager.html" style="display: inline-block; margin-top: 15px; padding: 8px 16px; background: #3b82f6; color: white; text-decoration: none; border-radius: 6px; font-size: 14px; font-weight: 500;">
+                                    <i class="fas fa-table mr-2"></i>View & Manage Uploaded Benchmarks
+                                </a>
+                            </div>
+                            <div id="competitorsDataInstructions" class="upload-type-instructions" style="display: none;">
+                                <ul>
+                                    <li><i class="fas fa-check"></i> Upload JSON files containing competitor data for a therapy area</li>
+                                    <li><i class="fas fa-check"></i> File must contain: "Therapy Area" column to associate with specific therapy</li>
+                                    <li><i class="fas fa-check"></i> Data structure can be customized based on requirements</li>
+                                    <li><i class="fas fa-check"></i> Existing competitor data for that therapy area will be replaced</li>
+                                    <li><i class="fas fa-check"></i> Maximum file size: 10MB per file</li>
+                                </ul>
+                                <p style="margin-top: 10px; color: #666; font-size: 13px;">
+                                    <strong>Note:</strong> Competitor data structure will be defined based on business requirements.
+                                </p>
+                            </div>
+                            <div id="reportDataInstructions" class="upload-type-instructions" style="display: none;">
+                                <ul>
+                                    <li><i class="fas fa-check"></i> PDF files for reports</li>
+                                    <li><i class="fas fa-check"></i> Use Reports section for detailed report management</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="upload-history">
+                        <h3>Recent Uploads</h3>
+                        <div class="history-list" id="uploadHistory">
+                            <div class="history-item">
+                                <i class="fas fa-file-excel"></i>
+                                <div class="history-details">
+                                    <p><strong>Cardiology_HCP_Locations.xlsx</strong></p>
+                                    <span>30 records imported • 2 hours ago</span>
+                                </div>
+                                <span class="history-status success">Success</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Therapy Areas Section -->
+            <section id="therapy-areas-section" class="content-section">
+                <div class="section-header">
+                    <h1>Therapy Areas</h1>
+                    <p>Manage therapy area classifications and associated data</p>
+                </div>
+
+                <div class="info-card" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 2rem; border-radius: 12px; margin-bottom: 2rem;">
+                    <div style="display: flex; align-items: center; justify-content: space-between;">
+                        <div>
+                            <h2 style="font-size: 1.5rem; font-weight: 600; margin-bottom: 0.5rem; color: white;">
+                                <i class="fas fa-pills mr-2"></i>Comprehensive Therapy Area Management
+                            </h2>
+                            <p style="opacity: 0.9; margin-bottom: 1rem;">
+                                Add, edit, and delete therapy areas with full control over cascade updates to all dependent data tables.
+                            </p>
+                            <ul style="list-style: none; padding: 0; margin-bottom: 1.5rem; opacity: 0.9;">
+                                <li style="margin-bottom: 0.5rem;"><i class="fas fa-check-circle mr-2"></i>Create new therapy areas for platform expansion</li>
+                                <li style="margin-bottom: 0.5rem;"><i class="fas fa-check-circle mr-2"></i>Edit names with automatic cascade to all data</li>
+                                <li style="margin-bottom: 0.5rem;"><i class="fas fa-check-circle mr-2"></i>View statistics and dependent record counts</li>
+                                <li style="margin-bottom: 0.5rem;"><i class="fas fa-check-circle mr-2"></i>Delete with optional data cleanup</li>
+                            </ul>
+                            <a href="therapy-area-modal.html" class="primary-btn" style="background: white; color: #667eea; padding: 0.75rem 1.5rem; border-radius: 8px; text-decoration: none; display: inline-flex; align-items: center; font-weight: 600; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
+                                <i class="fas fa-external-link-alt mr-2"></i>Open Therapy Area Manager
+                            </a>
+                        </div>
+                        <div style="font-size: 5rem; opacity: 0.2;">
+                            <i class="fas fa-pills"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="info-card" style="background: #f8fafc; border-left: 4px solid #3b82f6; padding: 1.5rem; border-radius: 8px;">
+                    <h3 style="font-size: 1.1rem; font-weight: 600; margin-bottom: 0.75rem; color: #1e293b;">
+                        <i class="fas fa-info-circle mr-2 text-blue-600"></i>How Therapy Areas Work
+                    </h3>
+                    <div style="color: #475569; line-height: 1.6;">
+                        <p style="margin-bottom: 0.5rem;"><strong>Therapy areas are the primary filter</strong> for all data in the Market Monitoring platform:</p>
+                        <ul style="margin-left: 1.5rem; margin-top: 0.5rem;">
+                            <li style="margin-bottom: 0.5rem;"><strong>User Dashboard:</strong> Selectable in the header dropdown to filter all views</li>
+                            <li style="margin-bottom: 0.5rem;"><strong>Market Snapshot:</strong> Market size, growth, and shares data filtered by therapy area</li>
+                            <li style="margin-bottom: 0.5rem;"><strong>Reports:</strong> Assigned to specific therapy areas via report management</li>
+                            <li style="margin-bottom: 0.5rem;"><strong>Benchmarks:</strong> All benchmark data (commercial, sales force, HCP) filtered by therapy area</li>
+                            <li style="margin-bottom: 0.5rem;"><strong>HCP Database:</strong> Healthcare facilities mapped to therapy areas</li>
+                        </ul>
+                        <p style="margin-top: 1rem; padding: 0.75rem; background: #fff7ed; border-left: 3px solid #f59e0b; border-radius: 4px;">
+                            <i class="fas fa-exclamation-triangle mr-2" style="color: #f59e0b;"></i>
+                            <strong>Important:</strong> Editing or deleting therapy areas affects all associated records across the platform. Always review statistics before making changes.
+                        </p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- HCP Locations Section -->
+            <section id="hcp-locations-section" class="content-section">
+                <div class="section-header">
+                    <h1>HCP Locations</h1>
+                    <p>Manage healthcare facility database</p>
+                    <button class="primary-btn" id="addHcpBtn">
+                        <i class="fas fa-plus"></i> Add Location
+                    </button>
+                </div>
+
+                <div class="data-table-container">
+                    <table class="data-table" id="hcpTable">
+                        <thead>
+                            <tr>
+                                <th>Facility Name</th>
+                                <th>Type</th>
+                                <th>City</th>
+                                <th>State</th>
+                                <th>HCP Count</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="hcpTableBody">
+                            <!-- Populated dynamically -->
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- Market Intel Commentary Section -->
+            <section id="market-intel-section" class="content-section">
+                <div class="section-header">
+                    <h1>Market Intel Commentary</h1>
+                    <p>Manage quarterly insights and commentary for Market Intel charts</p>
+                </div>
+
+                <div class="info-card" style="background: linear-gradient(135deg, #3b82f6 0%, #1e40af 100%); color: white; padding: 2rem; border-radius: 12px; margin-bottom: 2rem;">
+                    <div style="display: flex; align-items: center; justify-content: space-between;">
+                        <div style="flex: 1;">
+                            <h2 style="font-size: 1.5rem; font-weight: 600; margin-bottom: 0.5rem; color: white;">
+                                <i class="fas fa-chart-line mr-2"></i>Comprehensive Market Intel Manager
+                            </h2>
+                            <p style="opacity: 0.9; margin-bottom: 1rem;">
+                                Add and edit quarterly commentary for Market Size & Growth and Market Shares charts across all therapy areas.
+                            </p>
+                            <ul style="list-style: none; padding: 0; margin-bottom: 1.5rem; opacity: 0.9;">
+                                <li style="margin-bottom: 0.5rem;"><i class="fas fa-check-circle mr-2"></i>Edit commentary by therapy area and quarter</li>
+                                <li style="margin-bottom: 0.5rem;"><i class="fas fa-check-circle mr-2"></i>Rich text editor with formatting options</li>
+                                <li style="margin-bottom: 0.5rem;"><i class="fas fa-check-circle mr-2"></i>Version history and last updated tracking</li>
+                                <li style="margin-bottom: 0.5rem;"><i class="fas fa-check-circle mr-2"></i>Bulk data upload and management tools</li>
+                            </ul>
+                            <a href="market-intel-manager.html" class="primary-btn" style="background: white; color: #3b82f6; padding: 0.75rem 1.5rem; border-radius: 8px; text-decoration: none; display: inline-flex; align-items: center; font-weight: 600; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
+                                <i class="fas fa-external-link-alt mr-2"></i>Open Market Intel Manager
+                            </a>
+                        </div>
+                        <div style="font-size: 5rem; opacity: 0.2; margin-left: 2rem;">
+                            <i class="fas fa-chart-line"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="info-card" style="background: #f8fafc; border-left: 4px solid #3b82f6; padding: 1.5rem; border-radius: 8px;">
+                    <h3 style="font-size: 1.1rem; font-weight: 600; margin-bottom: 0.75rem; color: #1e293b;">
+                        <i class="fas fa-info-circle mr-2 text-blue-600"></i>How Market Intel Commentary Works
+                    </h3>
+                    <div style="color: #475569; line-height: 1.6;">
+                        <p style="margin-bottom: 0.5rem;"><strong>Market Intel provides data-driven insights</strong> displayed alongside charts:</p>
+                        <ul style="margin-left: 1.5rem; margin-top: 0.5rem;">
+                            <li style="margin-bottom: 0.5rem;"><strong>Market Size & Growth:</strong> Add quarterly commentary on market trends, growth drivers, and key observations</li>
+                            <li style="margin-bottom: 0.5rem;"><strong>Market Shares:</strong> Provide insights on competitive dynamics, share shifts, and market positioning</li>
+                            <li style="margin-bottom: 0.5rem;"><strong>Therapy Area Specific:</strong> Each therapy area can have unique commentary tailored to its market</li>
+                            <li style="margin-bottom: 0.5rem;"><strong>User Dashboard:</strong> Commentary appears in the Market Intel tab next to the corresponding charts</li>
+                        </ul>
+                        <p style="margin-top: 1rem; padding: 0.75rem; background: #fff7ed; border-left: 3px solid #f59e0b; border-radius: 4px;">
+                            <i class="fas fa-lightbulb mr-2" style="color: #f59e0b;"></i>
+                            <strong>Best Practice:</strong> Update commentary quarterly when new market data is published to keep insights fresh and relevant.
+                        </p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Reports Section -->
+            <section id="reports-section" class="content-section">
+                <div class="section-header">
+                    <h1>Reports Management</h1>
+                    <p>Upload and manage strategic reports</p>
+                    <button class="primary-btn" id="addReportBtn">
+                        <i class="fas fa-plus"></i> Upload Report
+                    </button>
+                </div>
+
+                <div class="data-table-container">
+                    <table class="data-table" id="reportsTable">
+                        <thead>
+                            <tr>
+                                <th>Report Title</th>
+                                <th>Therapy Areas</th>
+                                <th>Tags</th>
+                                <th>Date Published</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="reportsTableBody">
+                            <!-- Populated dynamically -->
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- Tag Management Section -->
+            <section id="tags-section" class="content-section">
+                <div class="section-header">
+                    <div>
+                        <h1>Tag Management</h1>
+                        <p>Manage tags for categorizing reports</p>
+                    </div>
+                    <button class="primary-btn" id="addTagBtn">
+                        <i class="fas fa-plus"></i> Add Tag
+                    </button>
+                </div>
+
+                <!-- Tag Category Tabs -->
+                <div class="tag-category-tabs">
+                    <button class="tag-tab active" data-category="report_type">
+                        <i class="fas fa-map-signs"></i> Report Type
+                    </button>
+                    <button class="tag-tab" data-category="category">
+                        <i class="fas fa-folder"></i> Category
+                    </button>
+                    <button class="tag-tab" data-category="audience">
+                        <i class="fas fa-users"></i> Audience
+                    </button>
+                    <button class="tag-tab" data-category="priority">
+                        <i class="fas fa-exclamation-circle"></i> Priority
+                    </button>
+                    <button class="tag-tab" data-category="content_type">
+                        <i class="fas fa-file"></i> Content Type
+                    </button>
+                </div>
+
+                <!-- Tag List Container -->
+                <div class="tags-list-container">
+                    <div class="tags-list" id="tagsList">
+                        <!-- Populated dynamically -->
+                    </div>
+                </div>
+            </section>
+
+            <!-- Users Section -->
+            <section id="users-section" class="content-section">
+                <div class="section-header">
+                    <h1>User Management</h1>
+                    <p>Manage user accounts and permissions</p>
+                    <button class="primary-btn" id="addUserBtn">
+                        <i class="fas fa-user-plus"></i> Add User
+                    </button>
+                </div>
+
+                <div class="data-table-container">
+                    <table class="data-table" id="usersTable">
+                        <thead>
+                            <tr>
+                                <th>Name</th>
+                                <th>Email</th>
+                                <th>Role</th>
+                                <th>Department</th>
+                                <th>Last Login</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="usersTableBody">
+                            <!-- Populated dynamically -->
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- Settings Section -->
+            <section id="settings-section" class="content-section">
+                <div class="section-header">
+                    <h1>Platform Settings</h1>
+                    <p>Configure platform preferences</p>
+                </div>
+
+                <div class="settings-grid">
+                    <div class="setting-card">
+                        <h3><i class="fas fa-database"></i> Data Management</h3>
+                        <p>Configure data retention and backup settings</p>
+                        <button class="secondary-btn">Configure</button>
+                    </div>
+                    <div class="setting-card">
+                        <h3><i class="fas fa-bell"></i> Notifications</h3>
+                        <p>Manage email and system notifications</p>
+                        <button class="secondary-btn">Configure</button>
+                    </div>
+                    <div class="setting-card">
+                        <h3><i class="fas fa-shield-alt"></i> Security</h3>
+                        <p>Security policies and access controls</p>
+                        <button class="secondary-btn">Configure</button>
+                    </div>
+                    <div class="setting-card">
+                        <h3><i class="fas fa-palette"></i> Appearance</h3>
+                        <p>Customize dashboard theme and layout</p>
+                        <button class="secondary-btn">Configure</button>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Modals -->
+    
+    <!-- Upload Report Modal -->
+    <div id="uploadReportModal" class="modal">
+        <div class="modal-content modal-large">
+            <div class="modal-header">
+                <h2><i class="fas fa-file-upload"></i> Upload Report</h2>
+                <button class="modal-close" onclick="AdminApp.closeModal('uploadReportModal')">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="modal-body">
+                <form id="uploadReportForm">
+                    <!-- Basic Information -->
+                    <div class="form-section">
+                        <h3>Basic Information</h3>
+                        <div class="form-row">
+                            <div class="form-group full-width">
+                                <label for="reportTitle">Report Title <span class="required">*</span></label>
+                                <input type="text" id="reportTitle" name="title" required placeholder="e.g., Cardiology 2026: Market Analysis">
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group full-width">
+                                <label for="reportDescription">Description</label>
+                                <textarea id="reportDescription" name="description" rows="3" placeholder="Brief description of the report content..."></textarea>
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="reportAuthor">Author</label>
+                                <input type="text" id="reportAuthor" name="author" placeholder="e.g., Strategic Advisory Team">
+                            </div>
+                            <div class="form-group">
+                                <label for="reportDatePublished">Date Published</label>
+                                <input type="date" id="reportDatePublished" name="date_published">
+                            </div>
+                            <div class="form-group">
+                                <label for="reportVersion">Version</label>
+                                <input type="text" id="reportVersion" name="version" placeholder="e.g., 1.0">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- File Upload -->
+                    <div class="form-section">
+                        <h3>File Upload</h3>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="reportPdfUrl">PDF URL <span class="required">*</span></label>
+                                <input type="url" id="reportPdfUrl" name="pdf_url" required placeholder="e.g., reports/cardiology_2026.pdf">
+                                <small>Enter the path or URL to the PDF file</small>
+                            </div>
+                            <div class="form-group">
+                                <label for="reportThumbnail">Thumbnail URL</label>
+                                <input type="url" id="reportThumbnail" name="thumbnail_url" placeholder="e.g., data/report-thumbnail.jpg">
+                                <small>Optional: Image preview for the report card</small>
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="reportFileSize">File Size (MB)</label>
+                                <input type="number" id="reportFileSize" name="file_size" step="0.1" placeholder="e.g., 7.3">
+                            </div>
+                            <div class="form-group">
+                                <label for="reportPageCount">Page Count</label>
+                                <input type="number" id="reportPageCount" name="page_count" placeholder="e.g., 45">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Therapy Area Assignment -->
+                    <div class="form-section">
+                        <h3>Therapy Area Assignment <span class="required">*</span></h3>
+                        <div class="form-group full-width">
+                            <label>
+                                <input type="checkbox" id="appliestoAll" name="applies_to_all"> 
+                                Applies to all therapy areas
+                            </label>
+                            <small>Check this if the report is relevant across all therapy areas</small>
+                        </div>
+                        <div class="form-group full-width" id="therapyAreasContainer">
+                            <label>Select Therapy Areas</label>
+                            <div class="checkbox-grid" id="therapyAreasCheckboxes">
+                                <!-- Populated dynamically -->
+                                <div class="loading-state">Loading therapy areas...</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Tags -->
+                    <div class="form-section">
+                        <h3>Tags & Categorization</h3>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="reportTypeTag">Report Type</label>
+                                <select id="reportTypeTag" name="report_type_tag" class="tag-select">
+                                    <option value="">-- Select Report Type --</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="categoryTag">Category</label>
+                                <select id="categoryTag" name="category_tag" class="tag-select">
+                                    <option value="">-- Select Category --</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="audienceTag">Audience</label>
+                                <select id="audienceTag" name="audience_tag" class="tag-select">
+                                    <option value="">-- Select Audience --</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="priorityTag">Priority</label>
+                                <select id="priorityTag" name="priority_tag" class="tag-select">
+                                    <option value="">-- Select Priority --</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="contentTypeTag">Content Type</label>
+                                <select id="contentTypeTag" name="content_type_tag" class="tag-select">
+                                    <option value="">-- Select Content Type --</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Display Options -->
+                    <div class="form-section">
+                        <h3>Display Options</h3>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="reportStatus">Status</label>
+                                <select id="reportStatus" name="status">
+                                    <option value="draft">Draft</option>
+                                    <option value="published" selected>Published</option>
+                                    <option value="archived">Archived</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="reportDisplayOrder">Display Order</label>
+                                <input type="number" id="reportDisplayOrder" name="display_order" value="0" placeholder="0">
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group full-width">
+                                <label>
+                                    <input type="checkbox" id="reportFeatured" name="is_featured"> 
+                                    Featured Report
+                                </label>
+                                <small>Featured reports appear prominently in the dashboard</small>
+                            </div>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="secondary-btn" onclick="AdminApp.closeModal('uploadReportModal')">
+                    Cancel
+                </button>
+                <button type="submit" form="uploadReportForm" class="primary-btn">
+                    <i class="fas fa-upload"></i> Upload Report
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Edit Report Modal -->
+    <div id="editReportModal" class="modal">
+        <div class="modal-content modal-large">
+            <div class="modal-header">
+                <h2><i class="fas fa-edit"></i> Edit Report</h2>
+                <button class="modal-close" onclick="AdminApp.closeModal('editReportModal')">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="modal-body">
+                <form id="editReportForm">
+                    <input type="hidden" id="editReportId" name="id">
+                    <!-- Same fields as upload form -->
+                    <div class="form-section">
+                        <h3>Basic Information</h3>
+                        <div class="form-row">
+                            <div class="form-group full-width">
+                                <label for="editReportTitle">Report Title <span class="required">*</span></label>
+                                <input type="text" id="editReportTitle" name="title" required>
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group full-width">
+                                <label for="editReportDescription">Description</label>
+                                <textarea id="editReportDescription" name="description" rows="3"></textarea>
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="editReportAuthor">Author</label>
+                                <input type="text" id="editReportAuthor" name="author">
+                            </div>
+                            <div class="form-group">
+                                <label for="editReportDatePublished">Date Published</label>
+                                <input type="date" id="editReportDatePublished" name="date_published">
+                            </div>
+                            <div class="form-group">
+                                <label for="editReportVersion">Version</label>
+                                <input type="text" id="editReportVersion" name="version">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="form-section">
+                        <h3>File Information</h3>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="editReportPdfUrl">PDF URL <span class="required">*</span></label>
+                                <input type="url" id="editReportPdfUrl" name="pdf_url" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="editReportThumbnail">Thumbnail URL</label>
+                                <input type="url" id="editReportThumbnail" name="thumbnail_url">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="form-section">
+                        <h3>Therapy Area Assignment</h3>
+                        <div class="form-group full-width">
+                            <label>
+                                <input type="checkbox" id="editAppliesToAll" name="applies_to_all"> 
+                                Applies to all therapy areas
+                            </label>
+                        </div>
+                        <div class="form-group full-width" id="editTherapyAreasContainer">
+                            <label>Select Therapy Areas</label>
+                            <div class="checkbox-grid" id="editTherapyAreasCheckboxes">
+                                <!-- Populated dynamically -->
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="form-section">
+                        <h3>Tags</h3>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="editReportTypeTag">Report Type</label>
+                                <select id="editReportTypeTag" class="tag-select">
+                                    <option value="">-- Select Report Type --</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="editCategoryTag">Category</label>
+                                <select id="editCategoryTag" class="tag-select">
+                                    <option value="">-- Select Category --</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="editAudienceTag">Audience</label>
+                                <select id="editAudienceTag" class="tag-select">
+                                    <option value="">-- Select Audience --</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="editPriorityTag">Priority</label>
+                                <select id="editPriorityTag" class="tag-select">
+                                    <option value="">-- Select Priority --</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="form-section">
+                        <h3>Display Options</h3>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="editReportStatus">Status</label>
+                                <select id="editReportStatus" name="status">
+                                    <option value="draft">Draft</option>
+                                    <option value="published">Published</option>
+                                    <option value="archived">Archived</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label>
+                                    <input type="checkbox" id="editReportFeatured" name="is_featured"> 
+                                    Featured Report
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="secondary-btn" onclick="AdminApp.closeModal('editReportModal')">
+                    Cancel
+                </button>
+                <button type="submit" form="editReportForm" class="primary-btn">
+                    <i class="fas fa-save"></i> Save Changes
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add Tag Modal -->
+    <div id="addTagModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2><i class="fas fa-tag"></i> Add New Tag</h2>
+                <button class="modal-close" onclick="AdminApp.closeModal('addTagModal')">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="modal-body">
+                <form id="addTagForm">
+                    <div class="form-group">
+                        <label for="tagCategory">Category <span class="required">*</span></label>
+                        <select id="tagCategory" name="category" required>
+                            <option value="report_type">Report Type</option>
+                            <option value="category">Category</option>
+                            <option value="audience">Audience</option>
+                            <option value="priority">Priority</option>
+                            <option value="content_type">Content Type</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="tagLabel">Label <span class="required">*</span></label>
+                        <input type="text" id="tagLabel" name="label" required placeholder="e.g., Strategic Roadmap">
+                    </div>
+                    <div class="form-group">
+                        <label for="tagValue">Value <span class="required">*</span></label>
+                        <input type="text" id="tagValue" name="value" required placeholder="e.g., strategic_roadmap">
+                        <small>Lowercase, no spaces, use underscores</small>
+                    </div>
+                    <div class="form-group">
+                        <label for="tagDescription">Description</label>
+                        <textarea id="tagDescription" name="description" rows="2" placeholder="Brief description of this tag..."></textarea>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="tagColor">Color</label>
+                            <input type="color" id="tagColor" name="color" value="#1976d2">
+                        </div>
+                        <div class="form-group">
+                            <label for="tagIcon">Icon (Font Awesome)</label>
+                            <input type="text" id="tagIcon" name="icon" placeholder="e.g., fa-map">
+                            <small>Without "fas" prefix</small>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="tagDisplayOrder">Display Order</label>
+                        <input type="number" id="tagDisplayOrder" name="display_order" value="0">
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="secondary-btn" onclick="AdminApp.closeModal('addTagModal')">
+                    Cancel
+                </button>
+                <button type="submit" form="addTagForm" class="primary-btn">
+                    <i class="fas fa-plus"></i> Add Tag
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Edit Tag Modal -->
+    <div id="editTagModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2><i class="fas fa-edit"></i> Edit Tag</h2>
+                <button class="modal-close" onclick="AdminApp.closeModal('editTagModal')">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="modal-body">
+                <form id="editTagForm">
+                    <input type="hidden" id="editTagId" name="id">
+                    <div class="form-group">
+                        <label for="editTagCategory">Category</label>
+                        <select id="editTagCategory" name="category" disabled>
+                            <option value="report_type">Report Type</option>
+                            <option value="category">Category</option>
+                            <option value="audience">Audience</option>
+                            <option value="priority">Priority</option>
+                            <option value="content_type">Content Type</option>
+                        </select>
+                        <small>Category cannot be changed after creation</small>
+                    </div>
+                    <div class="form-group">
+                        <label for="editTagLabel">Label <span class="required">*</span></label>
+                        <input type="text" id="editTagLabel" name="label" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="editTagValue">Value <span class="required">*</span></label>
+                        <input type="text" id="editTagValue" name="value" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="editTagDescription">Description</label>
+                        <textarea id="editTagDescription" name="description" rows="2"></textarea>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="editTagColor">Color</label>
+                            <input type="color" id="editTagColor" name="color">
+                        </div>
+                        <div class="form-group">
+                            <label for="editTagIcon">Icon (Font Awesome)</label>
+                            <input type="text" id="editTagIcon" name="icon">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="editTagDisplayOrder">Display Order</label>
+                        <input type="number" id="editTagDisplayOrder" name="display_order">
+                    </div>
+                    <div class="form-group">
+                        <label>
+                            <input type="checkbox" id="editTagActive" name="is_active"> 
+                            Active
+                        </label>
+                        <small id="editTagUsageCount"></small>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="secondary-btn" onclick="AdminApp.closeModal('editTagModal')">
+                    Cancel
+                </button>
+                <button type="submit" form="editTagForm" class="primary-btn">
+                    <i class="fas fa-save"></i> Save Changes
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Market Data Upload Preview Modal -->
+    <div id="marketDataPreviewModal" class="modal" style="display: none;">
+        <div class="modal-content modal-large">
+            <div class="modal-header">
+                <h2><i class="fas fa-table"></i> Market Data Upload Preview</h2>
+                <button class="modal-close" onclick="AdminApp.closeMarketDataPreview()">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="modal-body" style="max-height: 70vh; overflow-y: auto;">
+                <!-- Summary Section -->
+                <div class="form-section" id="uploadSummarySection">
+                    <h3>Upload Summary</h3>
+                    <div style="background: #f0f7fb; padding: 15px; border-radius: 8px; border-left: 4px solid #2196F3;">
+                        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px;">
+                            <div>
+                                <p style="font-size: 13px; color: #666; margin-bottom: 5px;">Therapy Area</p>
+                                <p style="font-weight: 600; color: #333;" id="previewTherapyArea">--</p>
+                            </div>
+                            <div>
+                                <p style="font-size: 13px; color: #666; margin-bottom: 5px;">Total Records</p>
+                                <p style="font-weight: 600; color: #333;" id="previewTotalRecords">--</p>
+                            </div>
+                            <div>
+                                <p style="font-size: 13px; color: #666; margin-bottom: 5px;">Date Range</p>
+                                <p style="font-weight: 600; color: #333;" id="previewDateRange">--</p>
+                            </div>
+                            <div>
+                                <p style="font-size: 13px; color: #666; margin-bottom: 5px;">Segments</p>
+                                <p style="font-weight: 600; color: #333;" id="previewSegments">--</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Breakdown Section -->
+                <div class="form-section" id="uploadBreakdownSection">
+                    <h3>Data Breakdown</h3>
+                    <table style="width: 100%; border-collapse: collapse;">
+                        <thead>
+                            <tr style="background: #f5f5f5; text-align: left;">
+                                <th style="padding: 10px;">Category</th>
+                                <th style="padding: 10px; text-align: right;">Count</th>
+                            </tr>
+                        </thead>
+                        <tbody id="previewBreakdownTable">
+                            <!-- Populated dynamically -->
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Warnings Section -->
+                <div class="form-section" id="uploadWarningsSection" style="display: none;">
+                    <h3>⚠️ Warnings</h3>
+                    <div id="previewWarnings" style="background: #fff8e1; padding: 15px; border-radius: 8px; border-left: 4px solid #ffc107;">
+                        <!-- Populated dynamically -->
+                    </div>
+                </div>
+
+                <!-- Existing Data Section -->
+                <div class="form-section" id="existingDataSection" style="display: none;">
+                    <h3>📊 Existing Data</h3>
+                    <div style="background: #fff3e0; padding: 15px; border-radius: 8px; border-left: 4px solid #ff9800;">
+                        <p id="existingDataMessage" style="margin-bottom: 10px;"></p>
+                        <div class="form-group" style="margin-top: 15px;">
+                            <label style="font-weight: 600; display: block; margin-bottom: 10px;">Upload Mode:</label>
+                            <div style="display: flex; gap: 15px; flex-wrap: wrap;">
+                                <label style="display: flex; align-items: center; cursor: pointer;">
+                                    <input type="radio" name="uploadMode" value="replace" checked style="margin-right: 8px;">
+                                    <div>
+                                        <strong>Replace All</strong>
+                                        <p style="font-size: 12px; color: #666; margin-top: 2px;">Delete existing data and upload new data</p>
+                                    </div>
+                                </label>
+                                <label style="display: flex; align-items: center; cursor: pointer;">
+                                    <input type="radio" name="uploadMode" value="append" style="margin-right: 8px;">
+                                    <div>
+                                        <strong>Append</strong>
+                                        <p style="font-size: 12px; color: #666; margin-top: 2px;">Keep existing and add new records</p>
+                                    </div>
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Segments List -->
+                <div class="form-section">
+                    <h3>Segments Included</h3>
+                    <div id="previewSegmentsList" style="display: flex; flex-wrap: wrap; gap: 8px;">
+                        <!-- Populated dynamically -->
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="secondary-btn" onclick="AdminApp.closeMarketDataPreview()">
+                    <i class="fas fa-times"></i> Cancel
+                </button>
+                <button type="button" class="primary-btn" id="confirmUploadBtn" onclick="AdminApp.confirmMarketDataUpload()">
+                    <i class="fas fa-check"></i> Confirm & Upload
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Market Data Upload Progress Modal -->
+    <div id="marketDataProgressModal" class="modal" style="display: none;">
+        <div class="modal-content" style="max-width: 500px;">
+            <div class="modal-body" style="text-align: center; padding: 30px;">
+                <div class="loader" style="border: 4px solid #f3f3f3; border-top: 4px solid #2196F3; border-radius: 50%; width: 60px; height: 60px; animation: spin 1s linear infinite; margin: 0 auto 20px;"></div>
+                <h3 id="progressTitle" style="margin-bottom: 10px;">Uploading Market Data...</h3>
+                <p id="progressMessage" style="color: #666; margin-bottom: 20px;">Please wait while we process your data</p>
+                <div style="background: #f5f5f5; border-radius: 8px; height: 8px; overflow: hidden; margin-bottom: 10px;">
+                    <div id="progressBar" style="background: #2196F3; height: 100%; width: 0%; transition: width 0.3s;"></div>
+                </div>
+                <p id="progressStats" style="font-size: 14px; color: #666;">0 / 0 records uploaded</p>
+            </div>
+        </div>
+    </div>
+
+    <style>
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+
+    <!-- Load JavaScript -->
+    <script src="js/auth.js"></script>
+    <script src="js/data.js"></script>
+    <script src="js/tags.js"></script>
+    <script src="js/market-data-processor.js"></script>
+    <script src="js/hcp-data-processor.js"></script>
+    <script src="js/benchmark-processor.js"></script>
+    <script src="js/admin.js"></script>
+</body>
+</html>

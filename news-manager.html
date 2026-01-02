@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>News Manager - Market Monitoring</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/admin.css">
+    <link rel="stylesheet" href="css/modals.css">
+    <link rel="stylesheet" href="css/news-admin.css">
+    <!-- Font Awesome for icons -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body class="admin-body">
+    <!-- Admin Header -->
+    <header class="admin-header">
+        <div class="header-left">
+            <div class="logo-section">
+                <i class="fas fa-newspaper"></i>
+                <span>News Manager</span>
+            </div>
+            <a href="admin-dashboard.html" class="back-link">
+                <i class="fas fa-arrow-left"></i> Back to Dashboard
+            </a>
+        </div>
+        <div class="header-right">
+            <div class="user-info" id="userInfo">
+                <div class="user-avatar">
+                    <img id="userAvatar" src="" alt="User">
+                </div>
+                <div class="user-details">
+                    <span class="user-name" id="userName">Loading...</span>
+                    <span class="user-role">Admin</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <div class="news-manager-container">
+        <!-- Controls Header -->
+        <div class="nm-header">
+            <div class="nm-header-left">
+                <div class="nm-therapy-selector">
+                    <label for="nmTherapySelect">Therapy Area:</label>
+                    <select id="nmTherapySelect" class="nm-select">
+                        <option value="">All Therapy Areas</option>
+                    </select>
+                </div>
+                <div class="nm-date-range">
+                    <label for="nmDateRange">Date Range:</label>
+                    <select id="nmDateRange" class="nm-select">
+                        <option value="today">Today</option>
+                        <option value="7d" selected>Last 7 Days</option>
+                        <option value="30d">Last 30 Days</option>
+                        <option value="custom">Custom</option>
+                    </select>
+                </div>
+            </div>
+            <div class="nm-header-right">
+                <button id="nmOpenRunHealth" class="nm-btn nm-btn-secondary">
+                    <i class="fas fa-heartbeat"></i> Run Health
+                </button>
+                <button id="nmOpenManualAdd" class="nm-btn nm-btn-primary">
+                    <i class="fas fa-plus"></i> Manual Add
+                </button>
+                <a href="news-sources-manager.html" class="nm-btn nm-btn-secondary">
+                    <i class="fas fa-rss"></i> Sources
+                </a>
+                <a href="news-queries-manager.html" class="nm-btn nm-btn-secondary">
+                    <i class="fas fa-search"></i> Queries
+                </a>
+            </div>
+        </div>
+
+        <!-- Main Layout: 2 Column -->
+        <div class="nm-layout">
+            <!-- Left Panel: Filters -->
+            <div class="nm-left-panel">
+                <div class="nm-panel-header">
+                    <h3><i class="fas fa-filter"></i> Filters & Queue</h3>
+                </div>
+
+                <!-- Queue Tabs -->
+                <div class="nm-queue-tabs" id="nmQueueTabs">
+                    <button class="nm-queue-tab active" data-queue="published">
+                        <i class="fas fa-check-circle"></i> Published
+                    </button>
+                    <button class="nm-queue-tab" data-queue="needs_review">
+                        <i class="fas fa-exclamation-circle"></i> Needs Review
+                    </button>
+                    <button class="nm-queue-tab" data-queue="queued">
+                        <i class="fas fa-clock"></i> Queued
+                    </button>
+                    <button class="nm-queue-tab" data-queue="pinned">
+                        <i class="fas fa-thumbtack"></i> Pinned
+                    </button>
+                    <button class="nm-queue-tab" data-queue="rejected">
+                        <i class="fas fa-times-circle"></i> Rejected
+                    </button>
+                </div>
+
+                <!-- Search -->
+                <div class="nm-filter-group">
+                    <label for="nmSearch">Search</label>
+                    <input type="text" id="nmSearch" class="nm-input" placeholder="Search title, source...">
+                </div>
+
+                <!-- Geography Filter -->
+                <div class="nm-filter-group">
+                    <label for="nmGeo">Geography</label>
+                    <select id="nmGeo" class="nm-select">
+                        <option value="">All</option>
+                        <option value="india">India</option>
+                        <option value="global">Global</option>
+                    </select>
+                </div>
+
+                <!-- Content Type Filter -->
+                <div class="nm-filter-group">
+                    <label for="nmContentType">Content Type</label>
+                    <select id="nmContentType" class="nm-select">
+                        <option value="">All Types</option>
+                        <option value="news">News</option>
+                        <option value="regulator">Regulator</option>
+                        <option value="study">Study</option>
+                        <option value="press">Press Release</option>
+                        <option value="video">Video</option>
+                        <option value="blog">Blog</option>
+                        <option value="social">Social</option>
+                    </select>
+                </div>
+
+                <!-- Source Filter -->
+                <div class="nm-filter-group">
+                    <label for="nmSource">Source</label>
+                    <select id="nmSource" class="nm-select">
+                        <option value="">All Sources</option>
+                    </select>
+                </div>
+
+                <!-- Min Score Filter -->
+                <div class="nm-filter-group">
+                    <label for="nmMinScore">Min Score</label>
+                    <input type="range" id="nmMinScore" class="nm-range" min="0" max="100" value="0" step="5">
+                    <span class="nm-range-value" id="nmMinScoreValue">0</span>
+                </div>
+
+                <!-- Important Only -->
+                <div class="nm-filter-group">
+                    <label class="nm-checkbox-label">
+                        <input type="checkbox" id="nmImportantOnly">
+                        <span>Important Only</span>
+                    </label>
+                </div>
+            </div>
+
+            <!-- Right Panel: List + Summary -->
+            <div class="nm-right-panel">
+                <!-- Run Summary -->
+                <div class="nm-run-summary" id="nmRunSummary">
+                    <div class="nm-summary-item">
+                        <i class="fas fa-newspaper"></i>
+                        <span id="nmResultCount">0 items</span>
+                    </div>
+                    <div class="nm-summary-item">
+                        <i class="fas fa-sync-alt"></i>
+                        <span id="nmLastRun">Last run: --</span>
+                    </div>
+                </div>
+
+                <!-- List Controls -->
+                <div class="nm-list-controls">
+                    <div class="nm-sort-group">
+                        <label for="nmSort">Sort:</label>
+                        <select id="nmSort" class="nm-select-inline">
+                            <option value="-published_at">Newest First</option>
+                            <option value="published_at">Oldest First</option>
+                            <option value="-final_score">Highest Score</option>
+                            <option value="final_score">Lowest Score</option>
+                        </select>
+                    </div>
+                    <div class="nm-group-toggle">
+                        <label for="nmGroup">Group by:</label>
+                        <select id="nmGroup" class="nm-select-inline">
+                            <option value="">None</option>
+                            <option value="therapy_area">Therapy Area</option>
+                            <option value="source_name">Source</option>
+                            <option value="content_type">Content Type</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Items List -->
+                <div class="nm-items-list" id="nmItemList">
+                    <!-- Items will be rendered here -->
+                    <div class="nm-loading">
+                        <i class="fas fa-spinner fa-spin"></i>
+                        <p>Loading news items...</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Drawer Editor -->
+    <div class="nm-drawer" id="nmDrawer">
+        <div class="nm-drawer-overlay"></div>
+        <div class="nm-drawer-content">
+            <div class="nm-drawer-header">
+                <h2><i class="fas fa-edit"></i> Edit News Item</h2>
+                <button class="nm-drawer-close" id="nmDrawerClose">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="nm-drawer-body" id="nmDrawerBody">
+                <!-- Form fields will be rendered here -->
+            </div>
+            <div class="nm-drawer-footer">
+                <button id="nmSave" class="nm-btn nm-btn-secondary">
+                    <i class="fas fa-save"></i> Save
+                </button>
+                <button id="nmSavePublish" class="nm-btn nm-btn-primary">
+                    <i class="fas fa-check"></i> Save & Publish
+                </button>
+                <button id="nmReject" class="nm-btn nm-btn-danger">
+                    <i class="fas fa-ban"></i> Reject
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Container -->
+    <div class="nm-modal" id="nmModal">
+        <div class="nm-modal-overlay"></div>
+        <div class="nm-modal-content">
+            <!-- Modal content will be dynamically inserted -->
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="js/auth.js"></script>
+    <script src="js/news-engine-service.js"></script>
+    <script src="js/news-manager.js"></script>
+</body>
+</html>

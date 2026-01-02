@@ -1,0 +1,886 @@
+/* =====================================================
+   RX BEHAVIOR TAB STYLES
+   Prescription behavior analytics dashboard
+   ===================================================== */
+
+/* =====================================================
+   LAYOUT STRUCTURE
+   ===================================================== */
+
+.rx-behavior-container {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    height: 100%;
+    min-height: 0;
+}
+
+/* =====================================================
+   MARKET OVERVIEW - HERO STATS CARDS
+   ===================================================== */
+
+.rx-hero-section {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+    flex-shrink: 0;
+}
+
+.rx-stat-card {
+    background: #fafafa;
+    border: 1px solid #e5e5e5;
+    border-radius: 10px;
+    padding: 20px 24px;
+    position: relative;
+    overflow: hidden;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+    transition: all 0.2s ease;
+}
+
+.rx-stat-card::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 4px;
+}
+
+.rx-stat-card.blue::before {
+    background: linear-gradient(180deg, #2c5aa0 0%, #1e3d6b 100%);
+}
+
+.rx-stat-card.teal::before {
+    background: linear-gradient(180deg, #14b8a6 0%, #0d9488 100%);
+}
+
+.rx-stat-card.orange::before {
+    background: linear-gradient(180deg, #f59e0b 0%, #d97706 100%);
+}
+
+.rx-stat-card:hover {
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+    transform: translateY(-1px);
+}
+
+.rx-stat-label {
+    font-size: 10px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    color: #6b7280;
+    margin-bottom: 8px;
+}
+
+.rx-stat-value {
+    font-size: 32px;
+    font-weight: 700;
+    line-height: 1.1;
+    margin-bottom: 6px;
+}
+
+.rx-stat-card.blue .rx-stat-value {
+    color: #1e3a5f;
+}
+
+.rx-stat-card.teal .rx-stat-value {
+    color: #0d9488;
+}
+
+.rx-stat-card.orange .rx-stat-value {
+    color: #d97706;
+}
+
+.rx-stat-description {
+    font-size: 12px;
+    color: #6b7280;
+    line-height: 1.4;
+}
+
+/* =====================================================
+   MAIN CONTENT GRID - Charts Area
+   ===================================================== */
+
+.rx-main-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+    flex: 1 1 auto;
+    min-height: 0;
+}
+
+.rx-chart-card {
+    background: #fafafa;
+    border: 1px solid #e5e5e5;
+    border-radius: 10px;
+    padding: 16px 20px 20px 20px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+    display: flex;
+    flex-direction: column;
+    min-height: 400px;
+}
+
+.rx-chart-card.full-width {
+    grid-column: 1 / -1;
+}
+
+.rx-chart-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 8px;
+    flex-shrink: 0;
+}
+
+.rx-chart-title {
+    font-size: 14px;
+    font-weight: 600;
+    color: #1f2937;
+    margin: 0;
+    line-height: 1.3;
+}
+
+.rx-chart-subtitle {
+    font-size: 11px;
+    color: #9ca3af;
+    margin-top: 2px;
+    line-height: 1.2;
+}
+
+.rx-chart-controls {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+}
+
+.rx-chart-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    position: relative;
+}
+
+.rx-chart-canvas-container {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    min-height: 300px;
+}
+
+/* Ensure bubble chart has proper containment */
+.rx-chart-canvas-container canvas {
+    max-height: 100%;
+    cursor: pointer;
+}
+
+/* Ensure legends are interactive */
+.rx-chart-body canvas + div,
+.rx-chart-body canvas ~ div {
+    cursor: pointer;
+}
+
+/* =====================================================
+   SEGMENT SELECTOR DROPDOWN
+   ===================================================== */
+
+.rx-segment-select {
+    padding: 6px 28px 6px 10px;
+    border: 1px solid #e5e7eb;
+    border-radius: 6px;
+    font-size: 12px;
+    color: #374151;
+    background-color: #f9fafb;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%236b7280'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M19 9l-7 7-7-7'%3E%3C/path%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 8px center;
+    background-size: 14px;
+}
+
+.rx-segment-select:hover {
+    border-color: #d1d5db;
+}
+
+.rx-segment-select:focus {
+    outline: none;
+    border-color: #2c5aa0;
+    box-shadow: 0 0 0 2px rgba(44, 90, 160, 0.1);
+}
+
+/* =====================================================
+   HCP SEGMENTATION - BUBBLE CHART
+   ===================================================== */
+
+.rx-bubble-chart-container {
+    position: relative;
+    width: 100%;
+    height: 100%;
+}
+
+.rx-bubble-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid #f3f4f6;
+}
+
+.rx-bubble-legend-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    color: #6b7280;
+}
+
+.rx-bubble-legend-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+}
+
+.rx-bubble-legend-dot.kol { background: #2c5aa0; }
+.rx-bubble-legend-dot.high-vol { background: #f59e0b; }
+.rx-bubble-legend-dot.corp { background: #14b8a6; }
+.rx-bubble-legend-dot.gp { background: #8b5cf6; }
+
+/* =====================================================
+   SEGMENT DETAIL CARDS
+   ===================================================== */
+
+.rx-segment-cards {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+    margin-top: 16px;
+}
+
+.rx-segment-card {
+    background: #f9fafb;
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+    padding: 12px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    position: relative;
+    overflow: hidden;
+    min-width: 0; /* Allow cards to shrink */
+}
+
+.rx-segment-card::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 3px;
+    opacity: 0;
+    transition: opacity 0.2s ease;
+}
+
+.rx-segment-card.kol::before { background: #2c5aa0; }
+.rx-segment-card.high-vol::before { background: #f59e0b; }
+.rx-segment-card.corp::before { background: #14b8a6; }
+.rx-segment-card.gp::before { background: #8b5cf6; }
+
+.rx-segment-card:hover {
+    background: #fff;
+    border-color: #d1d5db;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+}
+
+.rx-segment-card.active {
+    background: #fff;
+    border-color: #2c5aa0;
+    box-shadow: 0 4px 12px rgba(44, 90, 160, 0.15);
+    transform: translateY(-2px);
+}
+
+.rx-segment-card:hover::before {
+    opacity: 0.6;
+}
+
+.rx-segment-card.active::before {
+    opacity: 1;
+}
+
+.rx-segment-card-icon {
+    font-size: 16px;
+    margin-bottom: 6px;
+}
+
+.rx-segment-card.kol .rx-segment-card-icon { color: #2c5aa0; }
+.rx-segment-card.high-vol .rx-segment-card-icon { color: #f59e0b; }
+.rx-segment-card.corp .rx-segment-card-icon { color: #14b8a6; }
+.rx-segment-card.gp .rx-segment-card-icon { color: #8b5cf6; }
+
+.rx-segment-card-title {
+    font-size: 13px;
+    font-weight: 600;
+    color: #1f2937;
+    margin-bottom: 3px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.rx-segment-card-subtitle {
+    font-size: 10px;
+    color: #9ca3af;
+    margin-bottom: 8px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    position: relative;
+    cursor: default;
+}
+
+/* Show full subtitle text on hover */
+.rx-segment-card:hover .rx-segment-card-subtitle {
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+    position: relative;
+    z-index: 10;
+    background: #f9fafb;
+    padding: 2px 0;
+    margin-right: -4px;
+    border-radius: 3px;
+}
+
+.rx-segment-card-stats {
+    display: flex;
+    justify-content: space-between;
+    padding-top: 8px;
+    border-top: 1px solid #e5e7eb;
+}
+
+.rx-segment-stat {
+    text-align: center;
+    flex: 1;
+    min-width: 0;
+}
+
+.rx-segment-stat-value {
+    font-size: 13px;
+    font-weight: 600;
+    color: #1f2937;
+}
+
+.rx-segment-stat-label {
+    font-size: 8px;
+    color: #9ca3af;
+    text-transform: uppercase;
+    letter-spacing: 0.2px;
+}
+
+/* =====================================================
+   RADAR CHART - DECISION DRIVERS
+   ===================================================== */
+
+.rx-radar-container {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+}
+
+.rx-radar-legend {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    display: flex;
+    justify-content: center;
+    gap: 24px;
+    padding-top: 12px;
+}
+
+.rx-radar-legend-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    color: #6b7280;
+}
+
+.rx-radar-legend-line {
+    width: 20px;
+    height: 3px;
+    border-radius: 2px;
+}
+
+.rx-radar-legend-line.specialists { background: #2c5aa0; }
+.rx-radar-legend-line.gps { background: #14b8a6; }
+
+/* =====================================================
+   HEATMAP - REGIONAL PRESCRIBING (REDESIGNED)
+   Modern integrated design with unified table structure
+   ===================================================== */
+
+.rx-heatmap-container {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    background: #f8fafc;
+    border-radius: 12px;
+    padding: 16px;
+}
+
+/* Main heatmap table structure */
+.rx-heatmap-table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 4px;
+    table-layout: fixed;
+}
+
+/* Metric label column - first column */
+.rx-heatmap-table th.metric-header,
+.rx-heatmap-table td.metric-label {
+    width: 140px;
+    text-align: left;
+    padding: 0;
+    background: transparent;
+    vertical-align: middle;
+}
+
+.rx-heatmap-table th.metric-header {
+    font-size: 11px;
+    font-weight: 500;
+    color: #94a3b8;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    padding-bottom: 8px;
+}
+
+.rx-heatmap-table td.metric-label {
+    font-size: 13px;
+    font-weight: 500;
+    color: #475569;
+    padding-right: 12px;
+}
+
+/* Region header cells - integrated into the table */
+.rx-heatmap-table th.region-header {
+    background: linear-gradient(135deg, #f1f5f9 0%, #e2e8f0 100%);
+    padding: 12px 8px;
+    text-align: center;
+    font-size: 11px;
+    font-weight: 600;
+    color: #475569;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    border-radius: 8px 8px 0 0;
+    border-bottom: 2px solid #cbd5e1;
+    position: relative;
+}
+
+.rx-heatmap-table th.region-header::after {
+    content: '';
+    position: absolute;
+    bottom: -2px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 30px;
+    height: 2px;
+    background: #3b82f6;
+    border-radius: 1px;
+}
+
+/* Data cells - the colored heatmap cells */
+.rx-heatmap-cell {
+    text-align: center;
+    padding: 16px 8px;
+    border-radius: 6px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    position: relative;
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    min-height: 56px;
+    vertical-align: middle;
+}
+
+/* Value and trend display */
+.rx-heatmap-cell .cell-value {
+    display: block;
+    font-size: 18px;
+    font-weight: 700;
+    line-height: 1.2;
+}
+
+.rx-heatmap-cell .cell-trend {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 500;
+    margin-left: 2px;
+    opacity: 0.85;
+    vertical-align: super;
+}
+
+.rx-heatmap-cell .cell-trend.positive {
+    color: rgba(255, 255, 255, 0.9);
+}
+
+.rx-heatmap-cell .cell-trend.negative {
+    color: rgba(255, 255, 255, 0.9);
+}
+
+/* Hover effects for data cells */
+.rx-heatmap-cell:hover {
+    transform: translateY(-2px) scale(1.02);
+    z-index: 10;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15), 0 2px 6px rgba(0, 0, 0, 0.1);
+}
+
+/* Heatmap color scale - Modern blue gradient with better contrast */
+.rx-heatmap-cell.intensity-1 { 
+    background: linear-gradient(135deg, #e0f2fe 0%, #bae6fd 100%); 
+    color: #0c4a6e; 
+}
+.rx-heatmap-cell.intensity-2 { 
+    background: linear-gradient(135deg, #bae6fd 0%, #7dd3fc 100%); 
+    color: #0c4a6e; 
+}
+.rx-heatmap-cell.intensity-3 { 
+    background: linear-gradient(135deg, #7dd3fc 0%, #38bdf8 100%); 
+    color: #0c4a6e; 
+}
+.rx-heatmap-cell.intensity-4 { 
+    background: linear-gradient(135deg, #38bdf8 0%, #0ea5e9 100%); 
+    color: #ffffff; 
+}
+.rx-heatmap-cell.intensity-5 { 
+    background: linear-gradient(135deg, #0ea5e9 0%, #0284c7 100%); 
+    color: #ffffff; 
+}
+.rx-heatmap-cell.intensity-6 { 
+    background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%); 
+    color: #ffffff; 
+}
+.rx-heatmap-cell.intensity-7 { 
+    background: linear-gradient(135deg, #0369a1 0%, #075985 100%); 
+    color: #ffffff; 
+}
+.rx-heatmap-cell.intensity-8 { 
+    background: linear-gradient(135deg, #075985 0%, #0c4a6e 100%); 
+    color: #ffffff; 
+}
+
+/* Row styling for visual separation */
+.rx-heatmap-table tbody tr {
+    transition: background 0.2s ease;
+}
+
+.rx-heatmap-table tbody tr:not(:last-child) td {
+    margin-bottom: 4px;
+}
+
+/* Legend - modern inline design */
+.rx-heatmap-legend {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 16px;
+    padding-top: 14px;
+    border-top: 1px solid #e2e8f0;
+}
+
+.rx-heatmap-legend-label {
+    font-size: 11px;
+    font-weight: 500;
+    color: #94a3b8;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+
+.rx-heatmap-legend-scale {
+    display: flex;
+    height: 14px;
+    border-radius: 4px;
+    overflow: hidden;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+
+.rx-heatmap-legend-scale span {
+    width: 24px;
+    transition: transform 0.2s ease;
+}
+
+.rx-heatmap-legend-scale span:hover {
+    transform: scaleY(1.3);
+}
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+    .rx-heatmap-container {
+        padding: 12px;
+    }
+    
+    .rx-heatmap-table td.metric-label {
+        font-size: 11px;
+        width: 100px;
+    }
+    
+    .rx-heatmap-cell .cell-value {
+        font-size: 14px;
+    }
+    
+    .rx-heatmap-cell .cell-trend {
+        font-size: 9px;
+    }
+}
+
+/* =====================================================
+   TOOLTIP STYLES
+   ===================================================== */
+
+.rx-tooltip {
+    position: absolute;
+    background: #1f2937;
+    color: #fff;
+    padding: 10px 14px;
+    border-radius: 8px;
+    font-size: 12px;
+    line-height: 1.5;
+    z-index: 1000;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.2s ease;
+    max-width: 280px;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.25);
+}
+
+.rx-tooltip.visible {
+    opacity: 1;
+}
+
+.rx-tooltip-title {
+    font-weight: 600;
+    margin-bottom: 6px;
+    font-size: 13px;
+}
+
+.rx-tooltip-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+}
+
+.rx-tooltip-label {
+    color: #9ca3af;
+}
+
+.rx-tooltip-value {
+    font-weight: 500;
+}
+
+/* =====================================================
+   AI INSIGHT BOX
+   ===================================================== */
+
+.rx-ai-insight {
+    background: linear-gradient(135deg, #1f2937 0%, #111827 100%);
+    border-radius: 8px;
+    padding: 14px 16px;
+    margin-top: 12px;
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+}
+
+.rx-ai-insight-icon {
+    font-size: 14px;
+    color: #fbbf24;
+    flex-shrink: 0;
+    margin-top: 2px;
+}
+
+.rx-ai-insight-text {
+    font-size: 12px;
+    color: #d1d5db;
+    line-height: 1.5;
+}
+
+.rx-ai-insight-text strong {
+    color: #fff;
+    font-weight: 500;
+}
+
+/* =====================================================
+   COMPARISON TOGGLE
+   ===================================================== */
+
+.rx-compare-toggle {
+    display: flex;
+    background: #f3f4f6;
+    border-radius: 6px;
+    padding: 2px;
+}
+
+.rx-compare-btn {
+    padding: 5px 12px;
+    border: none;
+    background: transparent;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 11px;
+    font-weight: 500;
+    color: #6b7280;
+    transition: all 0.2s ease;
+    white-space: nowrap;
+}
+
+.rx-compare-btn.active {
+    background: #2c5aa0;
+    color: #fff;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+
+.rx-compare-btn:hover:not(.active) {
+    background: rgba(44, 90, 160, 0.1);
+    color: #2c5aa0;
+}
+
+/* =====================================================
+   UNSUPPORTED THERAPY AREA MESSAGE
+   ===================================================== */
+
+.rx-unsupported-message {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 60px 40px;
+    min-height: 400px;
+}
+
+.rx-unsupported-icon {
+    font-size: 48px;
+    color: #9ca3af;
+    margin-bottom: 20px;
+}
+
+.rx-unsupported-message h3 {
+    font-size: 20px;
+    font-weight: 600;
+    color: #374151;
+    margin: 0 0 12px 0;
+}
+
+.rx-unsupported-message p {
+    font-size: 14px;
+    color: #6b7280;
+    margin: 0 0 8px 0;
+    max-width: 450px;
+    line-height: 1.6;
+}
+
+.rx-unsupported-message .rx-unsupported-hint {
+    font-size: 12px;
+    color: #9ca3af;
+    margin-top: 16px;
+}
+
+/* =====================================================
+   LOADING STATE
+   ===================================================== */
+
+.rx-loading-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 80px 40px;
+    min-height: 400px;
+}
+
+.rx-loading-spinner {
+    font-size: 36px;
+    color: #2c5aa0;
+    margin-bottom: 20px;
+}
+
+.rx-loading-spinner i {
+    animation: rx-spin 1s linear infinite;
+}
+
+@keyframes rx-spin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+}
+
+.rx-loading-state p {
+    font-size: 14px;
+    color: #6b7280;
+}
+
+/* =====================================================
+   RESPONSIVE ADJUSTMENTS
+   ===================================================== */
+
+@media (max-width: 1200px) {
+    .rx-hero-section {
+        grid-template-columns: repeat(3, 1fr);
+    }
+    
+    .rx-main-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 992px) {
+    .rx-hero-section {
+        grid-template-columns: 1fr;
+    }
+    
+    .rx-segment-cards {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+@media (max-width: 768px) {
+    .rx-stat-value {
+        font-size: 26px;
+    }
+    
+    .rx-segment-cards {
+        grid-template-columns: 1fr;
+    }
+    
+    .rx-heatmap-row {
+        grid-template-columns: 100px repeat(4, 1fr);
+    }
+    
+    .rx-heatmap-cell {
+        padding: 8px 4px;
+        font-size: 10px;
+    }
+}
+
+/* =====================================================
+   EXPANDED STATE ADJUSTMENTS
+   ===================================================== */
+
+.main-layout.content-expanded .rx-hero-section {
+    grid-template-columns: repeat(3, 1fr);
+}
+
+.main-layout.content-expanded .rx-main-grid {
+    grid-template-columns: repeat(2, 1fr);
+}
+
+.main-layout.content-expanded .rx-segment-cards {
+    grid-template-columns: repeat(4, 1fr);
+}
+
+.main-layout.content-expanded .rx-chart-card {
+    min-height: 420px;
+}

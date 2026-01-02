@@ -1,0 +1,57 @@
+[
+  {
+    "Therapy Area": "Cardiac/Cardiology",
+    "Topic": "Field Force Productivity",
+    "Role Type": "Medical Representative",
+    "Coverage Target": "Tier 3-4 HCPs",
+    "HCP Count": "180-220",
+    "Calls per Day": "7-9",
+    "Current (India)": "8-10",
+    "Target (India)": "7-9",
+    "Global Best Practice": "5-6"
+  },
+  {
+    "Therapy Area": "Cardiac/Cardiology",
+    "Topic": "Field Force Productivity",
+    "Role Type": "Key Account Manager (KAM)",
+    "Coverage Target": "Flagship Accounts",
+    "HCP Count": "1-3 accounts OR 20-30 specialists",
+    "Calls per Day": "3-4",
+    "Current (India)": "Ad hoc",
+    "Target (India)": "3-4 substantive",
+    "Global Best Practice": "4-5 strategic"
+  },
+  {
+    "Therapy Area": "Cardiac/Cardiology",
+    "Topic": "Field Force Productivity",
+    "Role Type": "Patient Support Program Specialist",
+    "Coverage Target": "Enrolled Patients",
+    "HCP Count": "N/A",
+    "Calls per Day": "N/A",
+    "Current (India)": "Limited",
+    "Target (India)": "500-1000 patients",
+    "Global Best Practice": "1000-1500 patients"
+  },
+  {
+    "Therapy Area": "Cardiac/Cardiology",
+    "Topic": "Field Force Productivity",
+    "Role Type": "Digital Engagement Specialist",
+    "Coverage Target": "Tier 4-5 HCPs",
+    "HCP Count": "300-500",
+    "Calls per Day": "N/A",
+    "Current (India)": "Emerging",
+    "Target (India)": "300-500",
+    "Global Best Practice": "500-800"
+  },
+  {
+    "Therapy Area": "Cardiac/Cardiology",
+    "Topic": "Field Force Productivity",
+    "Role Type": "Medical Science Liaison (MSL)",
+    "Coverage Target": "Tier 1 KOLs",
+    "HCP Count": "30-50",
+    "Calls per Day": "N/A",
+    "Current (India)": "Limited",
+    "Target (India)": "30-50 KOLs",
+    "Global Best Practice": "40-60 KOLs"
+  }
+]

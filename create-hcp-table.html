@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Create HCP Database Table</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        .container {
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            max-width: 700px;
+            width: 100%;
+            padding: 40px;
+        }
+        h1 {
+            font-size: 28px;
+            color: #2c2c2c;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .subtitle {
+            color: #666;
+            margin-bottom: 30px;
+            line-height: 1.6;
+        }
+        .info-box {
+            background: #e3f2fd;
+            border: 1px solid #90caf9;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 30px;
+        }
+        .info-box h3 {
+            color: #1565c0;
+            margin-bottom: 12px;
+            font-size: 16px;
+        }
+        .info-box ul {
+            margin-left: 20px;
+            color: #1565c0;
+        }
+        .info-box li {
+            margin: 8px 0;
+            line-height: 1.6;
+        }
+        .btn {
+            width: 100%;
+            padding: 16px;
+            border-radius: 8px;
+            border: none;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+        .btn-primary {
+            background: #6fa8dc;
+            color: white;
+        }
+        .btn-primary:hover {
+            background: #5a92c7;
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(111, 168, 220, 0.4);
+        }
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+        .status-box {
+            margin-top: 20px;
+            padding: 16px;
+            border-radius: 8px;
+            display: none;
+        }
+        .status-box.show {
+            display: block;
+        }
+        .status-box.info {
+            background: #fff3e0;
+            color: #ef6c00;
+            border: 1px solid #ffb74d;
+        }
+        .status-box.success {
+            background: #e8f5e9;
+            color: #2e7d32;
+            border: 1px solid #81c784;
+        }
+        .status-box.error {
+            background: #ffebee;
+            color: #c62828;
+            border: 1px solid #e57373;
+        }
+        .spinner {
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid white;
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        .field-list {
+            background: #f8f9fa;
+            border-radius: 8px;
+            padding: 16px;
+            margin-top: 20px;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        .field-item {
+            padding: 8px;
+            margin: 4px 0;
+            background: white;
+            border-radius: 4px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 14px;
+        }
+        .field-name {
+            font-weight: 600;
+            color: #2c2c2c;
+        }
+        .field-type {
+            padding: 2px 8px;
+            background: #e3f2fd;
+            color: #1565c0;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+        .back-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            margin-top: 20px;
+            color: #6fa8dc;
+            text-decoration: none;
+            font-weight: 500;
+        }
+        .back-link:hover {
+            color: #5a92c7;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>
+            <svg width="32" height="32" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4m0 5c0 2.21-3.582 4-8 4s-8-1.79-8-4"></path>
+            </svg>
+            Create HCP Database Table
+        </h1>
+        <p class="subtitle">
+            Set up the database table schema for storing Healthcare Provider (HCP) facility data.
+        </p>
+
+        <div class="info-box">
+            <h3>📋 Table Schema: hcp_database</h3>
+            <ul>
+                <li><strong>15 data fields</strong> for facility information</li>
+                <li><strong>3 system fields</strong> auto-generated (id, created_at, updated_at)</li>
+                <li>Supports <strong>latitude/longitude</strong> for map display</li>
+                <li>Stores <strong>phone numbers</strong> and <strong>therapy areas</strong> as arrays</li>
+            </ul>
+        </div>
+
+        <div class="field-list">
+            <div style="font-weight: 600; margin-bottom: 12px; color: #2c2c2c;">Table Fields:</div>
+            <div class="field-item">
+                <span class="field-name">therapy_area</span>
+                <span class="field-type">text</span>
+            </div>
+            <div class="field-item">
+                <span class="field-name">hospital_clinic_name</span>
+                <span class="field-type">text</span>
+            </div>
+            <div class="field-item">
+                <span class="field-name">latitude</span>
+                <span class="field-type">number</span>
+            </div>
+            <div class="field-item">
+                <span class="field-name">longitude</span>
+                <span class="field-type">number</span>
+            </div>
+            <div class="field-item">
+                <span class="field-name">full_address</span>
+                <span class="field-type">text</span>
+            </div>
+            <div class="field-item">
+                <span class="field-name">hospital_type</span>
+                <span class="field-type">text</span>
+            </div>
+            <div class="field-item">
+                <span class="field-name">hcp_count</span>
+                <span class="field-type">number</span>
+            </div>
+            <div class="field-item">
+                <span class="field-name">website</span>
+                <span class="field-type">text</span>
+            </div>
+            <div class="field-item">
+                <span class="field-name">city</span>
+                <span class="field-type">text</span>
+            </div>
+            <div class="field-item">
+                <span class="field-name">state</span>
+                <span class="field-type">text</span>
+            </div>
+            <div class="field-item">
+                <span class="field-name">city_state</span>
+                <span class="field-type">text</span>
+            </div>
+            <div class="field-item">
+                <span class="field-name">phone_numbers</span>
+                <span class="field-type">array</span>
+            </div>
+            <div class="field-item">
+                <span class="field-name">email</span>
+                <span class="field-type">text</span>
+            </div>
+            <div class="field-item">
+                <span class="field-name">therapy_area_key</span>
+                <span class="field-type">text</span>
+            </div>
+            <div class="field-item">
+                <span class="field-name">therapy_areas</span>
+                <span class="field-type">array</span>
+            </div>
+        </div>
+
+        <button id="createBtn" class="btn btn-primary" onclick="createTable()">
+            <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path d="M12 4v16m8-8H4"></path>
+            </svg>
+            Create HCP Database Table
+        </button>
+
+        <div id="statusBox" class="status-box"></div>
+
+        <a href="admin-dashboard.html" class="back-link">
+            <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path d="M19 12H5m7-7l-7 7 7 7"></path>
+            </svg>
+            Back to Admin Dashboard
+        </a>
+    </div>
+
+    <script>
+        async function createTable() {
+            const btn = document.getElementById('createBtn');
+            const statusBox = document.getElementById('statusBox');
+            
+            // Disable button
+            btn.disabled = true;
+            btn.innerHTML = '<span class="spinner"></span> Creating table...';
+            
+            // Show loading status
+            statusBox.className = 'status-box info show';
+            statusBox.innerHTML = '⏳ Creating hcp_database table schema...';
+            
+            try {
+                // Create table using RESTful Table API
+                const response = await fetch('/api/table-schema', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        name: 'hcp_database',
+                        fields: [
+                            { name: 'therapy_area', type: 'text', description: 'Therapy area name' },
+                            { name: 'hospital_clinic_name', type: 'text', description: 'Hospital or clinic name' },
+                            { name: 'latitude', type: 'number', description: 'Geographic latitude' },
+                            { name: 'longitude', type: 'number', description: 'Geographic longitude' },
+                            { name: 'full_address', type: 'text', description: 'Complete street address' },
+                            { name: 'hospital_type', type: 'text', description: 'Type (Clinic/Hospital/Medical College)' },
+                            { name: 'hcp_count', type: 'number', description: 'Number of healthcare providers' },
+                            { name: 'website', type: 'text', description: 'Website URL' },
+                            { name: 'city', type: 'text', description: 'City name' },
+                            { name: 'state', type: 'text', description: 'State name' },
+                            { name: 'city_state', type: 'text', description: 'City and state combined' },
+                            { name: 'phone_numbers', type: 'array', description: 'Array of phone numbers' },
+                            { name: 'email', type: 'text', description: 'Email address' },
+                            { name: 'therapy_area_key', type: 'text', description: 'Primary therapy area key' },
+                            { name: 'therapy_areas', type: 'array', description: 'Array of therapy area specialties' }
+                        ]
+                    })
+                });
+                
+                if (response.ok) {
+                    // Success!
+                    statusBox.className = 'status-box success show';
+                    statusBox.innerHTML = `
+                        <div style="margin-bottom: 12px;">
+                            <strong>✅ Table Created Successfully!</strong>
+                        </div>
+                        <div style="margin-bottom: 12px;">
+                            The <strong>hcp_database</strong> table is ready for data upload.
+                        </div>
+                        <div style="background: rgba(0,0,0,0.05); padding: 12px; border-radius: 6px; margin-top: 12px;">
+                            <strong>Next Steps:</strong>
+                            <ol style="margin-top: 8px; margin-left: 20px; line-height: 1.8;">
+                                <li>Go to <strong>Admin Dashboard → Data Upload</strong></li>
+                                <li>Select <strong>"HCP Data"</strong> from dropdown</li>
+                                <li>Upload your <strong>hospital_directory.json</strong> file</li>
+                                <li>Review preview and confirm upload</li>
+                                <li>View results in <strong>HCP Database tab</strong></li>
+                            </ol>
+                        </div>
+                    `;
+                    
+                    btn.innerHTML = '<svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M5 13l4 4L19 7"></path></svg> Table Created!';
+                    btn.style.background = '#4caf50';
+                    
+                } else {
+                    const errorText = await response.text();
+                    throw new Error(errorText || 'Failed to create table');
+                }
+                
+            } catch (error) {
+                console.error('Error creating table:', error);
+                
+                statusBox.className = 'status-box error show';
+                statusBox.innerHTML = `
+                    <strong>❌ Error Creating Table</strong><br><br>
+                    ${error.message}<br><br>
+                    Please check the console for details and try again.
+                `;
+                
+                // Re-enable button
+                btn.disabled = false;
+                btn.innerHTML = '<svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 4v16m8-8H4"></path></svg> Create HCP Database Table';
+            }
+        }
+    </script>
+</body>
+</html>

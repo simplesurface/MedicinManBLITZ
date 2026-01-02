@@ -1,0 +1,68 @@
+[
+  {
+    "Therapy Area": "Cardiac/Cardiology",
+    "Topic": "Market Overview",
+    "Metric": "CVD Deaths (% of total)",
+    "Value": 0.281
+  },
+  {
+    "Therapy Area": "Cardiac/Cardiology",
+    "Topic": "Market Overview",
+    "Metric": "People Living with CVD",
+    "Value": 54.5
+  },
+  {
+    "Therapy Area": "Cardiac/Cardiology",
+    "Topic": "Market Overview",
+    "Metric": "Premature CVD Mortality (<70 yrs)",
+    "Value": 0.42
+  },
+  {
+    "Therapy Area": "Cardiac/Cardiology",
+    "Topic": "Market Overview",
+    "Metric": "Diabetes Patients",
+    "Value": 101
+  },
+  {
+    "Therapy Area": "Cardiac/Cardiology",
+    "Topic": "Market Overview",
+    "Metric": "Hypertension Patients",
+    "Value": 315
+  },
+  {
+    "Therapy Area": "Cardiac/Cardiology",
+    "Topic": "Market Overview",
+    "Metric": "Dyslipidemia Patients",
+    "Value": 213
+  },
+  {
+    "Therapy Area": "Cardiac/Cardiology",
+    "Topic": "Market Overview",
+    "Metric": "Eligible Patients on Statins",
+    "Value": 0.12
+  },
+  {
+    "Therapy Area": "Cardiac/Cardiology",
+    "Topic": "Market Overview",
+    "Metric": "Hypertension Control Rate",
+    "Value": 0.38
+  },
+  {
+    "Therapy Area": "Cardiac/Cardiology",
+    "Topic": "Market Overview",
+    "Metric": "Diabetes Control Rate",
+    "Value": 0.24
+  },
+  {
+    "Therapy Area": "Cardiac/Cardiology",
+    "Topic": "Market Overview",
+    "Metric": "Total Cardiologists in India",
+    "Value": 5500
+  },
+  {
+    "Therapy Area": "Cardiac/Cardiology",
+    "Topic": "Market Overview",
+    "Metric": "Population per Cardiologist",
+    "Value": 88000
+  }
+]

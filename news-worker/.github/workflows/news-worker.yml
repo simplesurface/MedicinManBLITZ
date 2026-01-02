@@ -1,0 +1,101 @@
+name: News Ingestion Worker
+
+on:
+  # Daily schedule at 2 AM UTC
+  schedule:
+    - cron: '0 2 * * *'
+  
+  # Manual trigger with configurable options
+  workflow_dispatch:
+    inputs:
+      run_mode:
+        description: 'Run mode (prod, test, dryrun)'
+        required: false
+        default: 'prod'
+        type: choice
+        options:
+          - prod
+          - test
+          - dryrun
+      backfill_days:
+        description: 'Backfill days (0 = normal run)'
+        required: false
+        default: '0'
+        type: string
+      max_sources:
+        description: 'Max sources to process (override)'
+        required: false
+        default: '50'
+        type: string
+
+jobs:
+  ingest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '18'
+          cache: 'npm'
+          cache-dependency-path: news-worker/package-lock.json
+
+      - name: Install dependencies
+        working-directory: news-worker
+        run: npm ci
+
+      - name: Run news worker
+        working-directory: news-worker
+        env:
+          # Required: Table API configuration
+          TABLE_API_BASE_URL: ${{ secrets.TABLE_API_BASE_URL }}
+          TABLE_API_BEARER_TOKEN: ${{ secrets.TABLE_API_BEARER_TOKEN }}
+          
+          # Run mode (from workflow input or default to prod)
+          RUN_MODE: ${{ github.event.inputs.run_mode || 'prod' }}
+          
+          # Limits (can be overridden)
+          MAX_SOURCES_PER_RUN: ${{ github.event.inputs.max_sources || '50' }}
+          MAX_ITEMS_PER_SOURCE: '60'
+          MAX_ITEMS_WRITE_PER_RUN: '1000'
+          
+          # Publishing quotas
+          PUBLISH_PER_THERAPY: '20'
+          GLOBAL_MIN_PCT_DEFAULT: '10'
+          GLOBAL_MAX_PCT_DEFAULT: '30'
+          
+          # Network settings
+          FETCH_TIMEOUT_MS: '20000'
+          POLITENESS_DELAY_MS: '250'
+          USER_AGENT: 'MM-NewsWorker/1.0 (+https://github.com/${{ github.repository }})'
+          
+          # Feature flags
+          ENABLE_HTML_FETCH: 'false'
+        run: |
+          if [ "${{ github.event.inputs.backfill_days }}" != "" ] && [ "${{ github.event.inputs.backfill_days }}" != "0" ]; then
+            npm run run -- --backfillDays=${{ github.event.inputs.backfill_days }}
+          else
+            npm run run
+          fi
+
+      - name: Upload logs (on failure)
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: worker-logs-${{ github.run_number }}
+          path: |
+            news-worker/*.log
+            news-worker/logs/
+          retention-days: 7
+
+      - name: Notify on failure (optional)
+        if: failure()
+        run: |
+          echo "❌ News worker failed!"
+          echo "Run ID: ${{ github.run_id }}"
+          echo "Check logs for details"
+          # Add notification logic here (Slack, email, etc.)

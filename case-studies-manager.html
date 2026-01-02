@@ -1,0 +1,693 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Case Studies Manager - Admin</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .tab-active { border-bottom: 2px solid #4f46e5; color: #4f46e5; }
+        .category-badge {
+            display: inline-flex;
+            align-items: center;
+            padding: 2px 10px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: 500;
+        }
+        .category-badge.market-leadership { background: #dbeafe; color: #1e40af; }
+        .category-badge.challenger { background: #dcfce7; color: #166534; }
+        .category-badge.pricing { background: #fef3c7; color: #92400e; }
+        .category-badge.innovation { background: #f3e8ff; color: #7c3aed; }
+        .category-badge.transformation { background: #fce7f3; color: #be185d; }
+        .category-badge.market-entry { background: #e0f2fe; color: #0369a1; }
+        .featured-star { color: #f59e0b; }
+        .difficulty-badge {
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 10px;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+        .difficulty-badge.bold-move { background: #fef2f2; color: #dc2626; }
+        .difficulty-badge.calculated-risk { background: #fefce8; color: #ca8a04; }
+        .difficulty-badge.steady-execution { background: #f0fdf4; color: #16a34a; }
+        .difficulty-badge.market-evolution { background: #eff6ff; color: #2563eb; }
+        textarea { resize: vertical; min-height: 100px; }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+    <!-- Header -->
+    <header class="bg-white border-b border-gray-200 sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-6 py-4">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center gap-4">
+                    <a href="admin-dashboard.html" class="text-gray-500 hover:text-gray-700">
+                        <i class="fas fa-arrow-left"></i>
+                    </a>
+                    <div>
+                        <h1 class="text-xl font-bold text-gray-900">Case Studies Manager</h1>
+                        <p class="text-sm text-gray-500">Create and manage strategic case studies by therapy area</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-3">
+                    <select id="therapyAreaSelect" class="px-4 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+                        <option value="">Select Therapy Area</option>
+                    </select>
+                    <button onclick="refreshData()" class="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 text-sm font-medium">
+                        <i class="fas fa-sync-alt mr-2"></i>Refresh
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="max-w-7xl mx-auto px-6 py-6">
+        <!-- Stats Cards -->
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+            <div class="bg-white rounded-lg border border-gray-200 p-4">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-sm text-gray-500">Total Case Studies</p>
+                        <p class="text-2xl font-bold text-gray-900" id="totalCount">0</p>
+                    </div>
+                    <div class="w-10 h-10 bg-indigo-100 rounded-lg flex items-center justify-center">
+                        <i class="fas fa-book text-indigo-600"></i>
+                    </div>
+                </div>
+            </div>
+            <div class="bg-white rounded-lg border border-gray-200 p-4">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-sm text-gray-500">Featured</p>
+                        <p class="text-2xl font-bold text-amber-500" id="featuredCount">0</p>
+                    </div>
+                    <div class="w-10 h-10 bg-amber-100 rounded-lg flex items-center justify-center">
+                        <i class="fas fa-star text-amber-500"></i>
+                    </div>
+                </div>
+            </div>
+            <div class="bg-white rounded-lg border border-gray-200 p-4">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-sm text-gray-500">Categories</p>
+                        <p class="text-2xl font-bold text-gray-900" id="categoryCount">0</p>
+                    </div>
+                    <div class="w-10 h-10 bg-purple-100 rounded-lg flex items-center justify-center">
+                        <i class="fas fa-tags text-purple-600"></i>
+                    </div>
+                </div>
+            </div>
+            <div class="bg-white rounded-lg border border-gray-200 p-4">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-sm text-gray-500">Companies</p>
+                        <p class="text-2xl font-bold text-gray-900" id="companyCount">0</p>
+                    </div>
+                    <div class="w-10 h-10 bg-green-100 rounded-lg flex items-center justify-center">
+                        <i class="fas fa-building text-green-600"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tabs -->
+        <div class="flex border-b border-gray-200 mb-6">
+            <button onclick="switchTab('list')" class="tab-btn tab-active px-6 py-3 text-sm font-medium" data-tab="list">
+                <i class="fas fa-list mr-2"></i>Case Studies List
+            </button>
+            <button onclick="switchTab('create')" class="tab-btn px-6 py-3 text-sm font-medium text-gray-500 hover:text-gray-700" data-tab="create">
+                <i class="fas fa-plus mr-2"></i>Create New
+            </button>
+        </div>
+
+        <!-- List Tab -->
+        <div id="listTab" class="tab-content">
+            <div class="bg-white rounded-xl border border-gray-200">
+                <!-- List Header -->
+                <div class="p-4 border-b border-gray-200 flex items-center justify-between">
+                    <div class="flex items-center gap-4">
+                        <select id="filterCategory" class="px-3 py-2 border border-gray-300 rounded-lg text-sm">
+                            <option value="">All Categories</option>
+                            <option value="Market Leadership Defense">Market Leadership Defense</option>
+                            <option value="Challenger Strategy">Challenger Strategy</option>
+                            <option value="Product Launch Excellence">Product Launch Excellence</option>
+                            <option value="Portfolio Strategy">Portfolio Strategy</option>
+                            <option value="Pricing & Access">Pricing & Access</option>
+                            <option value="Innovation & Differentiation">Innovation & Differentiation</option>
+                            <option value="Strategic Transformation">Strategic Transformation</option>
+                            <option value="Market Entry">Market Entry</option>
+                        </select>
+                        <select id="filterFeatured" class="px-3 py-2 border border-gray-300 rounded-lg text-sm">
+                            <option value="">All</option>
+                            <option value="true">Featured Only</option>
+                            <option value="false">Non-Featured</option>
+                        </select>
+                    </div>
+                    <button onclick="switchTab('create')" class="px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 text-sm font-medium">
+                        <i class="fas fa-plus mr-2"></i>Add Case Study
+                    </button>
+                </div>
+
+                <!-- List Content -->
+                <div id="caseStudiesList" class="divide-y divide-gray-200">
+                    <div class="p-8 text-center text-gray-500">
+                        <i class="fas fa-spinner fa-spin text-2xl mb-2"></i>
+                        <p>Loading case studies...</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Create/Edit Tab -->
+        <div id="createTab" class="tab-content hidden">
+            <div class="bg-white rounded-xl border border-gray-200 p-6">
+                <h2 class="text-lg font-semibold text-gray-900 mb-6" id="formTitle">
+                    <i class="fas fa-plus-circle mr-2 text-indigo-500"></i>Create New Case Study
+                </h2>
+                
+                <form id="caseStudyForm" class="space-y-6">
+                    <input type="hidden" id="caseStudyId" value="">
+                    
+                    <!-- Basic Info Row -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Title *</label>
+                            <input type="text" id="title" required
+                                   class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+                                   placeholder="e.g., Sun Pharma's ARB Fortress">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Subtitle</label>
+                            <input type="text" id="subtitle"
+                                   class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+                                   placeholder="e.g., A masterclass in brand lifecycle management">
+                        </div>
+                    </div>
+
+                    <!-- Company & Category Row -->
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Company *</label>
+                            <input type="text" id="company" required
+                                   class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+                                   placeholder="e.g., Sun Pharma">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Category *</label>
+                            <select id="category" required
+                                    class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+                                <option value="">Select Category</option>
+                                <option value="Market Leadership Defense">Market Leadership Defense</option>
+                                <option value="Challenger Strategy">Challenger Strategy</option>
+                                <option value="Product Launch Excellence">Product Launch Excellence</option>
+                                <option value="Portfolio Strategy">Portfolio Strategy</option>
+                                <option value="Pricing & Access">Pricing & Access</option>
+                                <option value="Innovation & Differentiation">Innovation & Differentiation</option>
+                                <option value="Strategic Transformation">Strategic Transformation</option>
+                                <option value="Market Entry">Market Entry</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Time Period</label>
+                            <input type="text" id="time_period"
+                                   class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+                                   placeholder="e.g., 2020-2025">
+                        </div>
+                    </div>
+
+                    <!-- Executive Summary -->
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Executive Summary *</label>
+                        <textarea id="executive_summary" required rows="3"
+                                  class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+                                  placeholder="2-3 sentence overview of the case study..."></textarea>
+                    </div>
+
+                    <!-- Situation -->
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">The Situation *</label>
+                        <textarea id="situation" required rows="6"
+                                  class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+                                  placeholder="Describe the context, challenge, or market situation. Use bullet points (•) for lists and **text** for bold."></textarea>
+                    </div>
+
+                    <!-- Strategy -->
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">The Strategy *</label>
+                        <textarea id="strategy" required rows="6"
+                                  class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+                                  placeholder="Describe the strategic actions taken. Use bullet points (•) for lists and **text** for bold."></textarea>
+                    </div>
+
+                    <!-- Outcome -->
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">The Outcome *</label>
+                        <textarea id="outcome" required rows="6"
+                                  class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+                                  placeholder="Describe the results achieved with specific metrics where available."></textarea>
+                    </div>
+
+                    <!-- Key Takeaways -->
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Key Takeaways (one per line)</label>
+                        <textarea id="key_takeaways" rows="4"
+                                  class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+                                  placeholder="Enter each takeaway on a new line..."></textarea>
+                    </div>
+
+                    <!-- Pull Quote -->
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Pull Quote</label>
+                        <textarea id="pull_quote" rows="2"
+                                  class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+                                  placeholder="A highlighted quote or key insight..."></textarea>
+                    </div>
+
+                    <!-- Competitors & Tags Row -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Competitors (comma-separated)</label>
+                            <input type="text" id="competitors"
+                                   class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+                                   placeholder="e.g., Cipla, Torrent, USV">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Tags (comma-separated)</label>
+                            <input type="text" id="tags"
+                                   class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+                                   placeholder="e.g., ARB, Brand Defense, FDC Strategy">
+                        </div>
+                    </div>
+
+                    <!-- Key Metrics -->
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Key Metrics (JSON format)</label>
+                        <textarea id="key_metrics" rows="2"
+                                  class="w-full px-4 py-2 border border-gray-300 rounded-lg font-mono text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+                                  placeholder='{"market_share": "62%", "growth": "+23%"}'></textarea>
+                    </div>
+
+                    <!-- Settings Row -->
+                    <div class="grid grid-cols-1 md:grid-cols-4 gap-6">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Difficulty Rating</label>
+                            <select id="difficulty_rating"
+                                    class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+                                <option value="">Select...</option>
+                                <option value="Bold Move">Bold Move</option>
+                                <option value="Calculated Risk">Calculated Risk</option>
+                                <option value="Steady Execution">Steady Execution</option>
+                                <option value="Market Evolution">Market Evolution</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Relevance Score (1-100)</label>
+                            <input type="number" id="relevance_score" min="1" max="100"
+                                   class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+                                   placeholder="85">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Display Order</label>
+                            <input type="number" id="display_order" min="1"
+                                   class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+                                   placeholder="1">
+                        </div>
+                        <div class="flex items-end">
+                            <label class="flex items-center gap-2 cursor-pointer">
+                                <input type="checkbox" id="is_featured" class="w-5 h-5 text-indigo-600 rounded focus:ring-indigo-500">
+                                <span class="text-sm font-medium text-gray-700">Featured Case Study</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Form Actions -->
+                    <div class="flex items-center justify-between pt-4 border-t border-gray-200">
+                        <button type="button" onclick="resetForm()" class="px-4 py-2 text-gray-600 hover:text-gray-800">
+                            <i class="fas fa-times mr-2"></i>Cancel
+                        </button>
+                        <div class="flex items-center gap-3">
+                            <button type="button" onclick="previewCaseStudy()" class="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 text-sm font-medium">
+                                <i class="fas fa-eye mr-2"></i>Preview
+                            </button>
+                            <button type="submit" class="px-6 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 text-sm font-medium">
+                                <i class="fas fa-save mr-2"></i>Save Case Study
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </main>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed bottom-4 right-4 transform translate-y-full opacity-0 transition-all duration-300">
+        <div class="bg-gray-900 text-white px-6 py-3 rounded-lg shadow-lg flex items-center gap-3">
+            <i id="toastIcon" class="fas fa-check-circle text-green-400"></i>
+            <span id="toastMessage">Success!</span>
+        </div>
+    </div>
+
+    <script>
+        // State
+        let caseStudies = [];
+        let therapyAreas = [];
+        let currentTherapyArea = '';
+        let editingId = null;
+
+        // Category class mapping
+        const categoryClasses = {
+            'Market Leadership Defense': 'market-leadership',
+            'Challenger Strategy': 'challenger',
+            'Product Launch Excellence': 'innovation',
+            'Portfolio Strategy': 'transformation',
+            'Pricing & Access': 'pricing',
+            'Innovation & Differentiation': 'innovation',
+            'Strategic Transformation': 'transformation',
+            'Market Entry': 'market-entry'
+        };
+
+        const difficultyClasses = {
+            'Bold Move': 'bold-move',
+            'Calculated Risk': 'calculated-risk',
+            'Steady Execution': 'steady-execution',
+            'Market Evolution': 'market-evolution'
+        };
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', async () => {
+            await loadTherapyAreas();
+            bindEvents();
+        });
+
+        // Load therapy areas
+        async function loadTherapyAreas() {
+            try {
+                const response = await fetch('tables/therapy_areas?limit=100');
+                const result = await response.json();
+                therapyAreas = (result.data || []).sort((a, b) => (a.display_order || 99) - (b.display_order || 99));
+                
+                const select = document.getElementById('therapyAreaSelect');
+                select.innerHTML = '<option value="">Select Therapy Area</option>';
+                therapyAreas.forEach(ta => {
+                    select.innerHTML += `<option value="${ta.therapy_name}">${ta.therapy_name}</option>`;
+                });
+
+                // Auto-select first if available
+                if (therapyAreas.length > 0) {
+                    select.value = therapyAreas[0].therapy_name;
+                    currentTherapyArea = therapyAreas[0].therapy_name;
+                    await loadCaseStudies();
+                }
+            } catch (error) {
+                console.error('Error loading therapy areas:', error);
+                showToast('Failed to load therapy areas', 'error');
+            }
+        }
+
+        // Load case studies
+        async function loadCaseStudies() {
+            if (!currentTherapyArea) {
+                document.getElementById('caseStudiesList').innerHTML = `
+                    <div class="p-8 text-center text-gray-500">
+                        <i class="fas fa-info-circle text-2xl mb-2"></i>
+                        <p>Please select a therapy area</p>
+                    </div>
+                `;
+                return;
+            }
+
+            try {
+                const response = await fetch(`tables/case_studies?search=${encodeURIComponent(currentTherapyArea)}&limit=100`);
+                const result = await response.json();
+                
+                caseStudies = (result.data || [])
+                    .filter(cs => cs.therapy_area && cs.therapy_area.toLowerCase() === currentTherapyArea.toLowerCase())
+                    .sort((a, b) => (a.display_order || 99) - (b.display_order || 99));
+
+                updateStats();
+                renderList();
+            } catch (error) {
+                console.error('Error loading case studies:', error);
+                showToast('Failed to load case studies', 'error');
+            }
+        }
+
+        // Update stats
+        function updateStats() {
+            document.getElementById('totalCount').textContent = caseStudies.length;
+            document.getElementById('featuredCount').textContent = caseStudies.filter(cs => cs.is_featured).length;
+            document.getElementById('categoryCount').textContent = new Set(caseStudies.map(cs => cs.category)).size;
+            document.getElementById('companyCount').textContent = new Set(caseStudies.map(cs => cs.company)).size;
+        }
+
+        // Render list
+        function renderList() {
+            const container = document.getElementById('caseStudiesList');
+            const categoryFilter = document.getElementById('filterCategory').value;
+            const featuredFilter = document.getElementById('filterFeatured').value;
+
+            let filtered = caseStudies;
+            
+            if (categoryFilter) {
+                filtered = filtered.filter(cs => cs.category === categoryFilter);
+            }
+            
+            if (featuredFilter === 'true') {
+                filtered = filtered.filter(cs => cs.is_featured);
+            } else if (featuredFilter === 'false') {
+                filtered = filtered.filter(cs => !cs.is_featured);
+            }
+
+            if (filtered.length === 0) {
+                container.innerHTML = `
+                    <div class="p-8 text-center text-gray-500">
+                        <i class="fas fa-book-open text-2xl mb-2"></i>
+                        <p>No case studies found</p>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = filtered.map(cs => `
+                <div class="p-4 hover:bg-gray-50 flex items-start gap-4">
+                    <div class="flex-shrink-0">
+                        ${cs.is_featured ? '<i class="fas fa-star featured-star text-lg"></i>' : '<i class="fas fa-book text-gray-400"></i>'}
+                    </div>
+                    <div class="flex-grow min-w-0">
+                        <div class="flex items-center gap-2 mb-1">
+                            <span class="category-badge ${categoryClasses[cs.category] || ''}">${cs.category || 'Uncategorized'}</span>
+                            ${cs.difficulty_rating ? `<span class="difficulty-badge ${difficultyClasses[cs.difficulty_rating] || ''}">${cs.difficulty_rating}</span>` : ''}
+                        </div>
+                        <h3 class="font-semibold text-gray-900 truncate">${escapeHtml(cs.title)}</h3>
+                        <p class="text-sm text-gray-500 truncate">${escapeHtml(cs.subtitle || '')}</p>
+                        <div class="flex items-center gap-4 mt-2 text-xs text-gray-400">
+                            <span><i class="fas fa-building mr-1"></i>${escapeHtml(cs.company)}</span>
+                            <span><i class="fas fa-calendar mr-1"></i>${escapeHtml(cs.time_period || 'N/A')}</span>
+                            <span><i class="fas fa-sort-numeric-up mr-1"></i>Order: ${cs.display_order || '-'}</span>
+                        </div>
+                    </div>
+                    <div class="flex-shrink-0 flex items-center gap-2">
+                        <button onclick="editCaseStudy('${cs.id}')" class="px-3 py-1 text-indigo-600 hover:bg-indigo-50 rounded text-sm">
+                            <i class="fas fa-edit mr-1"></i>Edit
+                        </button>
+                        <button onclick="deleteCaseStudy('${cs.id}')" class="px-3 py-1 text-red-600 hover:bg-red-50 rounded text-sm">
+                            <i class="fas fa-trash mr-1"></i>Delete
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // Bind events
+        function bindEvents() {
+            document.getElementById('therapyAreaSelect').addEventListener('change', async (e) => {
+                currentTherapyArea = e.target.value;
+                await loadCaseStudies();
+            });
+
+            document.getElementById('filterCategory').addEventListener('change', renderList);
+            document.getElementById('filterFeatured').addEventListener('change', renderList);
+
+            document.getElementById('caseStudyForm').addEventListener('submit', async (e) => {
+                e.preventDefault();
+                await saveCaseStudy();
+            });
+        }
+
+        // Switch tabs
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab-content').forEach(tab => tab.classList.add('hidden'));
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.remove('tab-active');
+                btn.classList.add('text-gray-500');
+            });
+
+            document.getElementById(tabName + 'Tab').classList.remove('hidden');
+            document.querySelector(`[data-tab="${tabName}"]`).classList.add('tab-active');
+            document.querySelector(`[data-tab="${tabName}"]`).classList.remove('text-gray-500');
+        }
+
+        // Edit case study
+        function editCaseStudy(id) {
+            const cs = caseStudies.find(c => c.id === id);
+            if (!cs) return;
+
+            editingId = id;
+            document.getElementById('formTitle').innerHTML = '<i class="fas fa-edit mr-2 text-indigo-500"></i>Edit Case Study';
+            
+            document.getElementById('caseStudyId').value = id;
+            document.getElementById('title').value = cs.title || '';
+            document.getElementById('subtitle').value = cs.subtitle || '';
+            document.getElementById('company').value = cs.company || '';
+            document.getElementById('category').value = cs.category || '';
+            document.getElementById('time_period').value = cs.time_period || '';
+            document.getElementById('executive_summary').value = cs.executive_summary || '';
+            document.getElementById('situation').value = cs.situation || '';
+            document.getElementById('strategy').value = cs.strategy || '';
+            document.getElementById('outcome').value = cs.outcome || '';
+            document.getElementById('key_takeaways').value = (cs.key_takeaways || []).join('\n');
+            document.getElementById('pull_quote').value = cs.pull_quote || '';
+            document.getElementById('competitors').value = (cs.competitors || []).join(', ');
+            document.getElementById('tags').value = (cs.tags || []).join(', ');
+            document.getElementById('key_metrics').value = cs.key_metrics || '';
+            document.getElementById('difficulty_rating').value = cs.difficulty_rating || '';
+            document.getElementById('relevance_score').value = cs.relevance_score || '';
+            document.getElementById('display_order').value = cs.display_order || '';
+            document.getElementById('is_featured').checked = cs.is_featured || false;
+
+            switchTab('create');
+        }
+
+        // Save case study
+        async function saveCaseStudy() {
+            if (!currentTherapyArea) {
+                showToast('Please select a therapy area first', 'error');
+                return;
+            }
+
+            const data = {
+                therapy_area: currentTherapyArea,
+                title: document.getElementById('title').value.trim(),
+                subtitle: document.getElementById('subtitle').value.trim(),
+                company: document.getElementById('company').value.trim(),
+                category: document.getElementById('category').value,
+                time_period: document.getElementById('time_period').value.trim(),
+                executive_summary: document.getElementById('executive_summary').value.trim(),
+                situation: document.getElementById('situation').value.trim(),
+                strategy: document.getElementById('strategy').value.trim(),
+                outcome: document.getElementById('outcome').value.trim(),
+                key_takeaways: document.getElementById('key_takeaways').value.split('\n').map(s => s.trim()).filter(Boolean),
+                pull_quote: document.getElementById('pull_quote').value.trim(),
+                competitors: document.getElementById('competitors').value.split(',').map(s => s.trim()).filter(Boolean),
+                tags: document.getElementById('tags').value.split(',').map(s => s.trim()).filter(Boolean),
+                key_metrics: document.getElementById('key_metrics').value.trim(),
+                difficulty_rating: document.getElementById('difficulty_rating').value,
+                relevance_score: parseInt(document.getElementById('relevance_score').value) || null,
+                display_order: parseInt(document.getElementById('display_order').value) || null,
+                is_featured: document.getElementById('is_featured').checked,
+                last_updated: new Date().toISOString()
+            };
+
+            const id = document.getElementById('caseStudyId').value;
+
+            try {
+                let response;
+                if (id) {
+                    // Update existing
+                    response = await fetch(`tables/case_studies/${id}`, {
+                        method: 'PUT',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(data)
+                    });
+                } else {
+                    // Create new
+                    response = await fetch('tables/case_studies', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(data)
+                    });
+                }
+
+                if (!response.ok) throw new Error('Failed to save');
+
+                showToast(id ? 'Case study updated!' : 'Case study created!', 'success');
+                resetForm();
+                await loadCaseStudies();
+                switchTab('list');
+            } catch (error) {
+                console.error('Error saving case study:', error);
+                showToast('Failed to save case study', 'error');
+            }
+        }
+
+        // Delete case study
+        async function deleteCaseStudy(id) {
+            if (!confirm('Are you sure you want to delete this case study?')) return;
+
+            try {
+                const response = await fetch(`tables/case_studies/${id}`, {
+                    method: 'DELETE'
+                });
+
+                if (!response.ok) throw new Error('Failed to delete');
+
+                showToast('Case study deleted', 'success');
+                await loadCaseStudies();
+            } catch (error) {
+                console.error('Error deleting case study:', error);
+                showToast('Failed to delete case study', 'error');
+            }
+        }
+
+        // Reset form
+        function resetForm() {
+            editingId = null;
+            document.getElementById('formTitle').innerHTML = '<i class="fas fa-plus-circle mr-2 text-indigo-500"></i>Create New Case Study';
+            document.getElementById('caseStudyForm').reset();
+            document.getElementById('caseStudyId').value = '';
+        }
+
+        // Refresh data
+        async function refreshData() {
+            await loadCaseStudies();
+            showToast('Data refreshed', 'success');
+        }
+
+        // Show toast
+        function showToast(message, type = 'success') {
+            const toast = document.getElementById('toast');
+            const icon = document.getElementById('toastIcon');
+            const msg = document.getElementById('toastMessage');
+
+            msg.textContent = message;
+            icon.className = type === 'success' 
+                ? 'fas fa-check-circle text-green-400'
+                : 'fas fa-exclamation-circle text-red-400';
+
+            toast.classList.remove('translate-y-full', 'opacity-0');
+            
+            setTimeout(() => {
+                toast.classList.add('translate-y-full', 'opacity-0');
+            }, 3000);
+        }
+
+        // Escape HTML
+        function escapeHtml(text) {
+            if (!text) return '';
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // Preview (placeholder)
+        function previewCaseStudy() {
+            showToast('Preview feature coming soon', 'info');
+        }
+    </script>
+</body>
+</html>

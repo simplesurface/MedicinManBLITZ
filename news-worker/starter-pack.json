@@ -1,0 +1,210 @@
+{
+  "description": "Starter pack with sample news sources and queries for testing the ingestion worker",
+  "version": "1.0.0",
+  "last_updated": "2025-12-17",
+  
+  "sources": [
+    {
+      "source_name": "PharmaLive",
+      "source_url": "https://www.pharmalive.com/feed/",
+      "source_type": "rss",
+      "credibility_tier": "tier2",
+      "source_weight": 1.0,
+      "geo_scope": "global",
+      "rate_limit_per_day": 1000,
+      "politeness_delay_ms": 250,
+      "is_active": true,
+      "description": "Global pharmaceutical industry news and insights"
+    },
+    {
+      "source_name": "FiercePharma",
+      "source_url": "https://www.fiercepharma.com/rss/xml",
+      "source_type": "rss",
+      "credibility_tier": "tier2",
+      "source_weight": 1.0,
+      "geo_scope": "global",
+      "rate_limit_per_day": 1000,
+      "politeness_delay_ms": 250,
+      "is_active": true,
+      "description": "Breaking pharma news and analysis"
+    },
+    {
+      "source_name": "BioPharmaDive",
+      "source_url": "https://www.biopharmadive.com/feeds/news/",
+      "source_type": "rss",
+      "credibility_tier": "tier2",
+      "source_weight": 0.9,
+      "geo_scope": "global",
+      "rate_limit_per_day": 1000,
+      "politeness_delay_ms": 250,
+      "is_active": true,
+      "description": "Biopharma industry news and trends"
+    },
+    {
+      "source_name": "Express Pharma (India)",
+      "source_url": "https://www.expresspharma.in/feed/",
+      "source_type": "rss",
+      "credibility_tier": "tier2",
+      "source_weight": 1.0,
+      "geo_scope": "india",
+      "rate_limit_per_day": 1000,
+      "politeness_delay_ms": 250,
+      "is_active": true,
+      "description": "Indian pharmaceutical industry coverage"
+    },
+    {
+      "source_name": "PharmaBiz (India)",
+      "source_url": "http://www.pharmabiz.com/rss.aspx",
+      "source_type": "rss",
+      "credibility_tier": "tier2",
+      "source_weight": 1.0,
+      "geo_scope": "india",
+      "rate_limit_per_day": 1000,
+      "politeness_delay_ms": 250,
+      "is_active": true,
+      "description": "Indian pharma business and regulatory news"
+    },
+    {
+      "source_name": "FDA News (via MedWatch)",
+      "source_url": "https://www.fda.gov/about-fda/contact-fda/stay-informed/rss-feeds/fdas-medwatch-safety-alerts-human-medical-products/rss.xml",
+      "source_type": "rss",
+      "credibility_tier": "tier1",
+      "source_weight": 1.2,
+      "geo_scope": "global",
+      "rate_limit_per_day": 500,
+      "politeness_delay_ms": 500,
+      "is_active": true,
+      "description": "Official FDA safety alerts and drug approvals"
+    },
+    {
+      "source_name": "ClinicalTrials.gov (Cardiology)",
+      "source_url": "https://clinicaltrials.gov/ct2/results/rss.xml?cond=Cardiovascular+Diseases&count=100",
+      "source_type": "rss",
+      "credibility_tier": "tier1",
+      "source_weight": 1.1,
+      "geo_scope": "global",
+      "rate_limit_per_day": 500,
+      "politeness_delay_ms": 500,
+      "is_active": true,
+      "description": "Latest cardiovascular clinical trials"
+    },
+    {
+      "source_name": "CDSCO India",
+      "source_url": "https://cdsco.gov.in/opencms/opencms/en/Whats-New/RSS-Feed/",
+      "source_type": "rss",
+      "credibility_tier": "tier1",
+      "source_weight": 1.2,
+      "geo_scope": "india",
+      "rate_limit_per_day": 500,
+      "politeness_delay_ms": 500,
+      "is_active": true,
+      "description": "Central Drugs Standard Control Organization - Indian drug regulator"
+    }
+  ],
+  
+  "queries": [
+    {
+      "therapy_area": "Cardiac/Cardiology",
+      "include_terms": "cardiac,cardiology,heart,cardiovascular,hypertension,heart failure,atrial fibrillation,coronary,myocardial,cardiomyopathy,arrhythmia,angina,stent,pacemaker",
+      "exclude_terms": "veterinary,animal,dog,cat,horse,cattle",
+      "india_boost": 0.2,
+      "relevance_threshold": 0.3,
+      "global_min_pct": 15,
+      "global_max_pct": 30,
+      "priority": 90,
+      "is_enabled": true,
+      "description": "Cardiac and cardiovascular disease coverage"
+    },
+    {
+      "therapy_area": "Anti-Diabetic",
+      "include_terms": "diabetes,diabetic,insulin,glucose,metformin,glp-1,sglt2,a1c,glycemic,hypoglycemia,hyperglycemia,type 2 diabetes,type 1 diabetes",
+      "exclude_terms": "veterinary,animal,gestational diabetes",
+      "india_boost": 0.2,
+      "relevance_threshold": 0.3,
+      "global_min_pct": 10,
+      "global_max_pct": 25,
+      "priority": 85,
+      "is_enabled": true,
+      "description": "Diabetes and glucose management"
+    },
+    {
+      "therapy_area": "Respiratory",
+      "include_terms": "respiratory,asthma,copd,bronchitis,pneumonia,lung,pulmonary,inhaler,bronchodilator,corticosteroid inhaled",
+      "exclude_terms": "veterinary,animal,covid,coronavirus",
+      "india_boost": 0.15,
+      "relevance_threshold": 0.3,
+      "global_min_pct": 10,
+      "global_max_pct": 30,
+      "priority": 80,
+      "is_enabled": true,
+      "description": "Respiratory diseases and treatments"
+    },
+    {
+      "therapy_area": "Oncology",
+      "include_terms": "cancer,oncology,tumor,chemotherapy,immunotherapy,radiation therapy,lymphoma,leukemia,carcinoma,metastasis,targeted therapy",
+      "exclude_terms": "veterinary,animal",
+      "india_boost": 0.1,
+      "relevance_threshold": 0.35,
+      "global_min_pct": 20,
+      "global_max_pct": 40,
+      "priority": 95,
+      "is_enabled": true,
+      "description": "Cancer treatments and research"
+    },
+    {
+      "therapy_area": "Anti-Infectives",
+      "include_terms": "antibiotic,antimicrobial,antiviral,antifungal,infection,sepsis,resistance,amr,bacteria,virus,fungal",
+      "exclude_terms": "veterinary,animal,covid,coronavirus",
+      "india_boost": 0.2,
+      "relevance_threshold": 0.3,
+      "global_min_pct": 10,
+      "global_max_pct": 25,
+      "priority": 75,
+      "is_enabled": true,
+      "description": "Antibiotics and anti-infective treatments"
+    },
+    {
+      "therapy_area": "CNS/Neurology",
+      "include_terms": "neurology,neurological,alzheimer,parkinson,epilepsy,seizure,dementia,migraine,multiple sclerosis,stroke,neuropathy,cns",
+      "exclude_terms": "veterinary,animal",
+      "india_boost": 0.15,
+      "relevance_threshold": 0.3,
+      "global_min_pct": 15,
+      "global_max_pct": 35,
+      "priority": 85,
+      "is_enabled": true,
+      "description": "Central nervous system and neurological disorders"
+    },
+    {
+      "therapy_area": "Gastro-Intestinal",
+      "include_terms": "gastrointestinal,gastro,digestive,ibd,crohn,ulcerative colitis,gerd,reflux,liver,hepatitis,cirrhosis,stomach,intestine",
+      "exclude_terms": "veterinary,animal",
+      "india_boost": 0.15,
+      "relevance_threshold": 0.3,
+      "global_min_pct": 10,
+      "global_max_pct": 25,
+      "priority": 70,
+      "is_enabled": true,
+      "description": "Gastrointestinal and digestive disorders"
+    },
+    {
+      "therapy_area": "Urology",
+      "include_terms": "urology,urological,kidney,renal,bladder,prostate,urinary,nephrology,dialysis,ckd,chronic kidney disease",
+      "exclude_terms": "veterinary,animal",
+      "india_boost": 0.15,
+      "relevance_threshold": 0.3,
+      "global_min_pct": 10,
+      "global_max_pct": 30,
+      "priority": 70,
+      "is_enabled": true,
+      "description": "Urological and kidney disorders"
+    }
+  ],
+  
+  "instructions": {
+    "sources": "Upload sources to 'news_sources' table via Admin Dashboard → Data Upload → Sources or directly via POST /tables/news_sources",
+    "queries": "Upload queries to 'news_queries' table via Admin Dashboard → Data Upload → Queries or directly via POST /tables/news_queries",
+    "testing": "After uploading, run worker in dry-run mode: npm run test",
+    "activation": "Once satisfied, run in production mode: npm run run"
+  }
+}

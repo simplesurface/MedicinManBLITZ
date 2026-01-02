@@ -1,0 +1,98 @@
+[
+  {
+    "Therapy Area": "Cardiac/Cardiology",
+    "Topic": "Patient Support",
+    "Metric": "PSP Enrollment Rate (Pilot Phase)",
+    "Current (India)": "N/A",
+    "Target (India)": 0.35,
+    "Global Best Practice": 0.55
+  },
+  {
+    "Therapy Area": "Cardiac/Cardiology",
+    "Topic": "Patient Support",
+    "Metric": "PSP Enrollment Rate (Maturity)",
+    "Current (India)": "N/A",
+    "Target (India)": 0.6,
+    "Global Best Practice": 0.75
+  },
+  {
+    "Therapy Area": "Cardiac/Cardiology",
+    "Topic": "Patient Support",
+    "Metric": "6-Month Persistence Rate",
+    "Current (India)": 0.51,
+    "Target (India)": 0.705,
+    "Global Best Practice": 0.775
+  },
+  {
+    "Therapy Area": "Cardiac/Cardiology",
+    "Topic": "Patient Support",
+    "Metric": "12-Month Persistence Rate",
+    "Current (India)": 0.55,
+    "Target (India)": 0.725,
+    "Global Best Practice": 0.825
+  },
+  {
+    "Therapy Area": "Cardiac/Cardiology",
+    "Topic": "Patient Support",
+    "Metric": "PDC ≥80% (6 months)",
+    "Current (India)": 0.44,
+    "Target (India)": 0.63,
+    "Global Best Practice": 0.725
+  },
+  {
+    "Therapy Area": "Cardiac/Cardiology",
+    "Topic": "Patient Support",
+    "Metric": "Overall Adherence Rate",
+    "Current (India)": 0.55,
+    "Target (India)": 0.675,
+    "Global Best Practice": 0.775
+  },
+  {
+    "Therapy Area": "Cardiac/Cardiology",
+    "Topic": "Patient Support",
+    "Metric": "Side Effect Discontinuation",
+    "Current (India)": 0.23,
+    "Target (India)": 0.14,
+    "Global Best Practice": 0.09
+  },
+  {
+    "Therapy Area": "Cardiac/Cardiology",
+    "Topic": "Patient Support",
+    "Metric": "Clinical Outcome Improvement",
+    "Current (India)": "Baseline",
+    "Target (India)": 0.25,
+    "Global Best Practice": 0.35
+  },
+  {
+    "Therapy Area": "Cardiac/Cardiology",
+    "Topic": "Patient Support",
+    "Metric": "Rx Growth (Participating HCPs)",
+    "Current (India)": 0.09,
+    "Target (India)": 0.18,
+    "Global Best Practice": 0.25
+  },
+  {
+    "Therapy Area": "Cardiac/Cardiology",
+    "Topic": "Patient Support",
+    "Metric": "Lifetime Value Increase per Patient",
+    "Current (India)": "Baseline",
+    "Target (India)": 0.4,
+    "Global Best Practice": 0.55
+  },
+  {
+    "Therapy Area": "Cardiac/Cardiology",
+    "Topic": "Patient Support",
+    "Metric": "Cost per Patient per Year",
+    "Current (India)": "N/A",
+    "Target (India)": 220,
+    "Global Best Practice": "150-200"
+  },
+  {
+    "Therapy Area": "Cardiac/Cardiology",
+    "Topic": "Patient Support",
+    "Metric": "PSP ROI Multiple",
+    "Current (India)": "N/A",
+    "Target (India)": "6.1-8.2x",
+    "Global Best Practice": "8.0-12.0x"
+  }
+]

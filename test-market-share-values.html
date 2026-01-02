@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test Market Share Values</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            padding: 20px;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        h1 { color: #333; }
+        .controls {
+            background: #f5f5f5;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+        .controls select, .controls button {
+            padding: 8px 12px;
+            margin-right: 10px;
+            border-radius: 4px;
+            border: 1px solid #ddd;
+        }
+        button {
+            background: #007bff;
+            color: white;
+            cursor: pointer;
+        }
+        button:hover { background: #0056b3; }
+        .results {
+            background: white;
+            border: 1px solid #ddd;
+            padding: 20px;
+            border-radius: 8px;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+        th, td {
+            border: 1px solid #ddd;
+            padding: 10px;
+            text-align: left;
+        }
+        th {
+            background: #f5f5f5;
+            font-weight: bold;
+        }
+        .highlight { background: #ffffcc; }
+        .error { color: red; font-weight: bold; }
+        .success { color: green; font-weight: bold; }
+        .field-name { 
+            font-family: monospace; 
+            background: #f0f0f0; 
+            padding: 2px 4px;
+            border-radius: 3px;
+        }
+    </style>
+</head>
+<body>
+    <h1>Market Share Values Test</h1>
+    
+    <div class="controls">
+        <select id="therapySelect">
+            <option value="">Loading...</option>
+        </select>
+        <select id="periodSelect">
+            <option value="Year">Year</option>
+            <option value="Quarter">Quarter</option>
+        </select>
+        <button onclick="testMarketShareField()">Test market_share Field</button>
+        <button onclick="comparePeriods()">Compare Different Periods</button>
+    </div>
+    
+    <div class="results" id="results">
+        <p>Select a therapy area and click a button to test.</p>
+    </div>
+
+    <script>
+        // Load therapy areas on page load
+        async function loadTherapyAreas() {
+            try {
+                const response = await fetch('tables/therapy_areas?limit=100');
+                const result = await response.json();
+                const select = document.getElementById('therapySelect');
+                
+                if (result.data && result.data.length > 0) {
+                    // Sort by display_order
+                    result.data.sort((a, b) => {
+                        const orderA = a.display_order ?? 9999;
+                        const orderB = b.display_order ?? 9999;
+                        if (orderA !== orderB) return orderA - orderB;
+                        return (a.therapy_name || '').localeCompare(b.therapy_name || '');
+                    });
+                    
+                    select.innerHTML = result.data.map(ta => 
+                        `<option value="${ta.therapy_name}">${ta.therapy_name}</option>`
+                    ).join('');
+                    
+                    if (result.data.length > 0) {
+                        select.value = result.data[0].therapy_name;
+                    }
+                }
+            } catch (error) {
+                console.error('Error loading therapy areas:', error);
+            }
+        }
+
+        // Test the market_share field values
+        async function testMarketShareField() {
+            const therapyArea = document.getElementById('therapySelect').value;
+            const periodType = document.getElementById('periodSelect').value;
+            const resultsDiv = document.getElementById('results');
+            
+            if (!therapyArea) {
+                resultsDiv.innerHTML = '<p class="error">Please select a therapy area</p>';
+                return;
+            }
+            
+            resultsDiv.innerHTML = '<p>Loading data...</p>';
+            
+            try {
+                // Fetch market_subsegments data
+                const response = await fetch('tables/market_subsegments?limit=1000');
+                const result = await response.json();
+                
+                // Filter for selected therapy area and period type
+                const data = (result.data || []).filter(item => 
+                    item.therapy_area === therapyArea && 
+                    item.period_type === periodType
+                );
+                
+                // Group by period
+                const periodGroups = {};
+                data.forEach(item => {
+                    if (!periodGroups[item.period]) {
+                        periodGroups[item.period] = [];
+                    }
+                    periodGroups[item.period].push(item);
+                });
+                
+                // Get last 3 periods
+                const periods = Object.keys(periodGroups).sort().slice(-3);
+                
+                let html = `
+                    <h2>Market Share Field Analysis</h2>
+                    <p class="success">Testing <span class="field-name">market_share</span> field in market_subsegments table</p>
+                    <p>Therapy Area: <strong>${therapyArea}</strong> | Period Type: <strong>${periodType}</strong></p>
+                `;
+                
+                periods.forEach(period => {
+                    const periodData = periodGroups[period]
+                        .filter(item => item.segment !== 'Total Market')
+                        .sort((a, b) => (parseFloat(b.market_share) || 0) - (parseFloat(a.market_share) || 0));
+                    
+                    html += `
+                        <h3>${period}</h3>
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Segment</th>
+                                    <th>Market Size</th>
+                                    <th class="highlight">market_share Field</th>
+                                    <th>Calculated %</th>
+                                    <th>Match?</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                    `;
+                    
+                    const totalSize = periodData.reduce((sum, item) => sum + (parseFloat(item.market_size) || 0), 0);
+                    
+                    periodData.forEach(item => {
+                        const marketSize = parseFloat(item.market_size) || 0;
+                        const dbShare = parseFloat(item.market_share) || 0;
+                        const calcShare = totalSize > 0 ? (marketSize / totalSize * 100).toFixed(2) : 0;
+                        const match = Math.abs(dbShare - calcShare) < 0.5;
+                        
+                        html += `
+                            <tr>
+                                <td>${item.segment}</td>
+                                <td>${marketSize.toLocaleString()}</td>
+                                <td class="highlight"><strong>${dbShare.toFixed(2)}%</strong></td>
+                                <td>${calcShare}%</td>
+                                <td>${match ? '✅' : '❌'}</td>
+                            </tr>
+                        `;
+                    });
+                    
+                    html += `
+                            </tbody>
+                        </table>
+                    `;
+                });
+                
+                resultsDiv.innerHTML = html;
+                
+            } catch (error) {
+                resultsDiv.innerHTML = `<p class="error">Error: ${error.message}</p>`;
+                console.error('Error:', error);
+            }
+        }
+
+        // Compare different periods
+        async function comparePeriods() {
+            const therapyArea = document.getElementById('therapySelect').value;
+            const periodType = document.getElementById('periodSelect').value;
+            const resultsDiv = document.getElementById('results');
+            
+            if (!therapyArea) {
+                resultsDiv.innerHTML = '<p class="error">Please select a therapy area</p>';
+                return;
+            }
+            
+            resultsDiv.innerHTML = '<p>Loading data for comparison...</p>';
+            
+            try {
+                // Fetch data
+                const response = await fetch('tables/market_subsegments?limit=1000');
+                const result = await response.json();
+                
+                // Filter for therapy area and period type
+                const data = (result.data || []).filter(item => 
+                    item.therapy_area === therapyArea && 
+                    item.period_type === periodType &&
+                    item.segment !== 'Total Market'
+                );
+                
+                // Get unique periods
+                const periods = [...new Set(data.map(item => item.period))].sort();
+                
+                if (periods.length < 2) {
+                    resultsDiv.innerHTML = '<p class="error">Need at least 2 periods to compare</p>';
+                    return;
+                }
+                
+                // Compare first and last period
+                const firstPeriod = periods[0];
+                const lastPeriod = periods[periods.length - 1];
+                
+                const firstData = data.filter(item => item.period === firstPeriod);
+                const lastData = data.filter(item => item.period === lastPeriod);
+                
+                // Create comparison map
+                const segmentMap = {};
+                firstData.forEach(item => {
+                    segmentMap[item.segment] = { 
+                        first: parseFloat(item.market_share) || 0,
+                        last: 0
+                    };
+                });
+                lastData.forEach(item => {
+                    if (!segmentMap[item.segment]) {
+                        segmentMap[item.segment] = { first: 0, last: 0 };
+                    }
+                    segmentMap[item.segment].last = parseFloat(item.market_share) || 0;
+                });
+                
+                let html = `
+                    <h2>Period Comparison</h2>
+                    <p>Comparing <strong>${firstPeriod}</strong> vs <strong>${lastPeriod}</strong></p>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Segment</th>
+                                <th>${firstPeriod} Share %</th>
+                                <th>${lastPeriod} Share %</th>
+                                <th>Change</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                `;
+                
+                let identical = true;
+                Object.keys(segmentMap).forEach(segment => {
+                    const first = segmentMap[segment].first;
+                    const last = segmentMap[segment].last;
+                    const change = last - first;
+                    
+                    if (Math.abs(change) > 0.01) identical = false;
+                    
+                    html += `
+                        <tr>
+                            <td>${segment}</td>
+                            <td>${first.toFixed(2)}%</td>
+                            <td>${last.toFixed(2)}%</td>
+                            <td style="color: ${change > 0 ? 'green' : change < 0 ? 'red' : 'gray'}">
+                                ${change > 0 ? '+' : ''}${change.toFixed(2)}%
+                            </td>
+                        </tr>
+                    `;
+                });
+                
+                html += `
+                        </tbody>
+                    </table>
+                    <p style="margin-top: 20px; font-weight: bold;">
+                        ${identical ? 
+                            '<span class="error">⚠️ PROBLEM: Values are identical across periods!</span>' : 
+                            '<span class="success">✅ Good: Values change across periods as expected</span>'
+                        }
+                    </p>
+                `;
+                
+                resultsDiv.innerHTML = html;
+                
+            } catch (error) {
+                resultsDiv.innerHTML = `<p class="error">Error: ${error.message}</p>`;
+                console.error('Error:', error);
+            }
+        }
+
+        // Initialize on page load
+        window.addEventListener('DOMContentLoaded', () => {
+            loadTherapyAreas();
+        });
+    </script>
+</body>
+</html>

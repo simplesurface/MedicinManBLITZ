@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test Market Data</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 1200px;
+            margin: 20px auto;
+            padding: 20px;
+        }
+        .section {
+            background: #f5f5f5;
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 8px;
+        }
+        h2 {
+            color: #2c5aa0;
+        }
+        pre {
+            background: #1e1e1e;
+            color: #d4d4d4;
+            padding: 15px;
+            border-radius: 6px;
+            overflow-x: auto;
+            font-size: 12px;
+        }
+        .success { color: green; font-weight: bold; }
+        .error { color: red; font-weight: bold; }
+        button {
+            background: #2c5aa0;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 6px;
+            cursor: pointer;
+            margin: 10px 10px 10px 0;
+        }
+        button:hover {
+            background: #234a87;
+        }
+    </style>
+</head>
+<body>
+    <h1>🔍 Market Data Test</h1>
+    <p>This page tests if data can be loaded from the database.</p>
+
+    <button onclick="testMarketSubsegments()">Test Market Subsegments</button>
+    <button onclick="testMarketShares()">Test Market Shares</button>
+    <button onclick="testChartData()">Test Chart Data Loading</button>
+    <button onclick="location.href='dashboard.html'">Go to Dashboard</button>
+
+    <div id="results"></div>
+
+    <script src="js/data.js"></script>
+    <script>
+        async function testMarketSubsegments() {
+            const resultsDiv = document.getElementById('results');
+            resultsDiv.innerHTML = '<div class="section"><h2>Testing Market Subsegments...</h2></div>';
+
+            try {
+                const response = await fetch('tables/market_subsegments?search=Cardiac&limit=200');
+                const data = await response.json();
+                
+                const records = data.data || [];
+                
+                let html = '<div class="section">';
+                html += '<h2>Market Subsegments Results</h2>';
+                html += `<p class="success">✓ Found ${records.length} records</p>`;
+                
+                if (records.length > 0) {
+                    // Group by period type
+                    const quarterly = records.filter(r => r.period_type === 'Quarter');
+                    const yearly = records.filter(r => r.period_type === 'Year');
+                    
+                    html += `<p>Quarterly: ${quarterly.length} | Yearly: ${yearly.length}</p>`;
+                    
+                    // Show unique segments
+                    const segments = [...new Set(records.map(r => r.subsegment))];
+                    html += `<p>Segments (${segments.length}): ${segments.join(', ')}</p>`;
+                    
+                    // Show period range
+                    const periods = [...new Set(quarterly.map(r => r.period))].sort();
+                    html += `<p>Period Range: ${periods[0]} to ${periods[periods.length - 1]}</p>`;
+                    
+                    // Show first 3 records
+                    html += '<h3>Sample Records:</h3>';
+                    html += '<pre>' + JSON.stringify(records.slice(0, 3), null, 2) + '</pre>';
+                } else {
+                    html += '<p class="error">✗ No records found!</p>';
+                }
+                
+                html += '</div>';
+                resultsDiv.innerHTML = html;
+                
+            } catch (error) {
+                resultsDiv.innerHTML = `<div class="section"><h2 class="error">Error</h2><pre>${error.message}\n${error.stack}</pre></div>`;
+            }
+        }
+
+        async function testMarketShares() {
+            const resultsDiv = document.getElementById('results');
+            resultsDiv.innerHTML = '<div class="section"><h2>Testing Market Shares...</h2></div>';
+
+            try {
+                const response = await fetch('tables/market_shares?search=Cardiac&limit=200');
+                const data = await response.json();
+                
+                const records = data.data || [];
+                
+                let html = '<div class="section">';
+                html += '<h2>Market Shares Results</h2>';
+                html += `<p class="success">✓ Found ${records.length} records</p>`;
+                
+                if (records.length > 0) {
+                    // Show first 3 records
+                    html += '<h3>Sample Records:</h3>';
+                    html += '<pre>' + JSON.stringify(records.slice(0, 3), null, 2) + '</pre>';
+                } else {
+                    html += '<p class="error">✗ No records found!</p>';
+                }
+                
+                html += '</div>';
+                resultsDiv.innerHTML = html;
+                
+            } catch (error) {
+                resultsDiv.innerHTML = `<div class="section"><h2 class="error">Error</h2><pre>${error.message}\n${error.stack}</pre></div>`;
+            }
+        }
+
+        async function testChartData() {
+            const resultsDiv = document.getElementById('results');
+            resultsDiv.innerHTML = '<div class="section"><h2>Testing Chart Data Loading...</h2></div>';
+
+            try {
+                // Simulate what the dashboard does
+                const therapyArea = 'Cardiac/Cardiology';
+                
+                // Load subsegments
+                const subsegmentsResponse = await fetch(`tables/market_subsegments?search=${encodeURIComponent(therapyArea)}&limit=500`);
+                const subsegmentsData = await subsegmentsResponse.json();
+                const subsegments = (subsegmentsData.data || []).filter(item => 
+                    item.therapy_area === therapyArea
+                );
+                
+                let html = '<div class="section">';
+                html += '<h2>Chart Data Loading Test</h2>';
+                html += `<p>Therapy Area: <strong>${therapyArea}</strong></p>`;
+                html += `<p>Total Records: <strong>${subsegments.length}</strong></p>`;
+                
+                if (subsegments.length === 0) {
+                    html += '<p class="error">✗ NO DATA LOADED!</p>';
+                    html += '<p>This is why charts show "Loading..."</p>';
+                    html += '<p><strong>Issue:</strong> The API query is not returning data for this therapy area.</p>';
+                } else {
+                    html += '<p class="success">✓ Data loaded successfully!</p>';
+                    
+                    // Show what would be displayed
+                    const quarterly = subsegments.filter(s => s.period_type === 'Quarter');
+                    const yearly = subsegments.filter(s => s.period_type === 'Year');
+                    
+                    html += `<p>Quarterly: ${quarterly.length} | Yearly: ${yearly.length}</p>`;
+                    
+                    if (quarterly.length > 0) {
+                        const periods = [...new Set(quarterly.map(s => s.period))].sort();
+                        html += `<p>Quarters: ${periods[0]} to ${periods[periods.length - 1]}</p>`;
+                        
+                        // Calculate 5-year range
+                        const latestPeriod = periods[periods.length - 1];
+                        const [latestQ, latestYear] = latestPeriod.split('-');
+                        const startYear = parseInt(latestYear) - 5;
+                        const startPeriod = `${latestQ}-${startYear}`;
+                        
+                        html += `<p>5-Year Range: ${startPeriod} to ${latestPeriod}</p>`;
+                        
+                        // Filter to 5 years
+                        const filtered = quarterly.filter(q => {
+                            const [quarter, year] = q.period.split('-');
+                            return parseInt(year) >= startYear;
+                        });
+                        
+                        html += `<p>After 5-year filter: ${filtered.length} records</p>`;
+                        
+                        if (filtered.length > 0) {
+                            html += '<p class="success">✓ Charts should display!</p>';
+                        }
+                    }
+                    
+                    // Show sample data
+                    html += '<h3>Sample Record:</h3>';
+                    html += '<pre>' + JSON.stringify(subsegments[0], null, 2) + '</pre>';
+                }
+                
+                html += '</div>';
+                resultsDiv.innerHTML = html;
+                
+            } catch (error) {
+                resultsDiv.innerHTML = `<div class="section"><h2 class="error">Error</h2><pre>${error.message}\n${error.stack}</pre></div>`;
+            }
+        }
+
+        // Auto-run test on load
+        window.addEventListener('load', () => {
+            setTimeout(testChartData, 500);
+        });
+    </script>
+</body>
+</html>

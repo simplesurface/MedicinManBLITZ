@@ -1,0 +1,27 @@
+{
+  "name": "mm-news-worker",
+  "version": "1.0.0",
+  "description": "Daily news ingestion worker for Market Monitoring App",
+  "main": "src/index.js",
+  "type": "module",
+  "scripts": {
+    "run": "node src/index.js",
+    "test": "node src/index.js --mode=dryrun",
+    "backfill": "node src/index.js --backfillDays=7 --mode=dryrun"
+  },
+  "keywords": [
+    "news",
+    "rss",
+    "ingestion",
+    "worker"
+  ],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "rss-parser": "^3.13.0",
+    "node-fetch": "^3.3.2"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

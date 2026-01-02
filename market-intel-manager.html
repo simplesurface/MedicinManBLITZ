@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Market Intel Commentary Manager - Admin</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css">
+    <style>
+        .loader {
+            border: 3px solid #f3f4f6;
+            border-top: 3px solid #3b82f6;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            display: inline-block;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        .modal-overlay {
+            background: rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(4px);
+        }
+    </style>
+</head>
+<body class="bg-gray-50">
+    <!-- Header -->
+    <header class="bg-white shadow-sm border-b border-gray-200">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center space-x-3">
+                    <i class="fas fa-chart-line text-blue-600 text-2xl"></i>
+                    <h1 class="text-2xl font-bold text-gray-900">Market Intel Commentary Manager</h1>
+                </div>
+                <a href="admin-dashboard.html" class="flex items-center space-x-2 text-blue-600 hover:text-blue-700">
+                    <i class="fas fa-arrow-left"></i>
+                    <span>Back to Admin Dashboard</span>
+                </a>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <!-- Alert Container -->
+        <div id="alertContainer" class="mb-6"></div>
+
+        <!-- Instructions Card -->
+        <div class="bg-blue-50 border border-blue-200 rounded-lg p-6 mb-6">
+            <h2 class="text-lg font-semibold text-blue-900 mb-3">
+                <i class="fas fa-info-circle mr-2"></i>About Market Intel Commentary
+            </h2>
+            <p class="text-blue-800 mb-4">
+                Market Intel commentary provides quarterly insights displayed alongside charts in the user dashboard. 
+                Each therapy area can have unique commentary for both Market Size & Growth and Market Shares sections.
+            </p>
+            <ul class="text-blue-800 space-y-2 ml-6 list-disc">
+                <li><strong>Market Size & Growth:</strong> Add insights on market trends, growth drivers, and observations</li>
+                <li><strong>Market Shares:</strong> Provide analysis on competitive dynamics, share shifts, and positioning</li>
+                <li><strong>Best Practice:</strong> Update commentary quarterly when new market data is published</li>
+            </ul>
+        </div>
+
+        <!-- Filter Section -->
+        <div class="bg-white rounded-lg shadow-sm border border-gray-200 mb-6 p-6">
+            <h2 class="text-lg font-semibold text-gray-900 mb-4">Select Therapy Area & Section</h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Therapy Area</label>
+                    <select id="therapyAreaSelect" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                        <option value="">Select Therapy Area...</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Section</label>
+                    <select id="sectionSelect" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                        <option value="market_size_growth">Market Size & Growth</option>
+                        <option value="market_shares">Market Shares</option>
+                    </select>
+                </div>
+            </div>
+            <button id="loadCommentaryBtn" class="mt-4 px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors">
+                <i class="fas fa-search mr-2"></i>Load Commentary
+            </button>
+        </div>
+
+        <!-- Commentary Editor -->
+        <div id="editorSection" class="bg-white rounded-lg shadow-sm border border-gray-200 p-6 hidden">
+            <div class="flex items-center justify-between mb-6">
+                <h2 class="text-lg font-semibold text-gray-900">
+                    <span id="editorTitle">Edit Commentary</span>
+                </h2>
+                <div class="text-sm text-gray-500">
+                    <i class="fas fa-clock mr-1"></i>
+                    <span id="lastUpdated">Never updated</span>
+                </div>
+            </div>
+
+            <form id="commentaryForm">
+                <div class="mb-6">
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Commentary</label>
+                    <textarea 
+                        id="commentaryText" 
+                        rows="12" 
+                        class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 font-mono text-sm"
+                        placeholder="Enter your quarterly insights and commentary here. You can use HTML tags for formatting: <p>, <strong>, <em>, <ul>, <li>, etc."
+                    ></textarea>
+                    <p class="mt-2 text-xs text-gray-500">
+                        <i class="fas fa-lightbulb mr-1"></i>
+                        Tip: Use HTML formatting tags for better presentation. Example: &lt;p&gt;&lt;strong&gt;Key Insight:&lt;/strong&gt; Market grew by 15%&lt;/p&gt;
+                    </p>
+                </div>
+
+                <div class="flex items-center justify-between pt-4 border-t border-gray-200">
+                    <button 
+                        type="button" 
+                        id="clearBtn"
+                        class="px-6 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors">
+                        <i class="fas fa-times mr-2"></i>Clear
+                    </button>
+                    <button 
+                        type="submit" 
+                        class="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors">
+                        <i class="fas fa-save mr-2"></i>Save Commentary
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <!-- Loading Indicator -->
+        <div id="loadingIndicator" class="hidden text-center py-12">
+            <div class="loader mx-auto mb-4"></div>
+            <p class="text-gray-600">Loading...</p>
+        </div>
+    </main>
+
+    <!-- Success Modal -->
+    <div id="successModal" class="hidden fixed inset-0 z-50 overflow-y-auto">
+        <div class="flex items-center justify-center min-h-screen px-4">
+            <div class="modal-overlay fixed inset-0" onclick="closeSuccessModal()"></div>
+            <div class="bg-white rounded-lg shadow-xl transform transition-all max-w-md w-full relative z-10">
+                <div class="p-6">
+                    <div class="flex items-center justify-center w-12 h-12 mx-auto bg-green-100 rounded-full mb-4">
+                        <i class="fas fa-check text-green-600 text-2xl"></i>
+                    </div>
+                    <h3 class="text-lg font-semibold text-center text-gray-900 mb-2">Success!</h3>
+                    <p class="text-center text-gray-600 mb-6" id="successMessage">Commentary saved successfully</p>
+                    <button 
+                        onclick="closeSuccessModal()" 
+                        class="w-full px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors">
+                        Continue
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/auth.js"></script>
+    <script>
+        let currentUser = null;
+        let therapyAreas = [];
+
+        // Initialize
+        async function initialize() {
+            // Check auth
+            if (!AuthService.requireAuth()) {
+                return;
+            }
+            currentUser = AuthService.getCurrentUser();
+            
+            // Load therapy areas
+            await loadTherapyAreas();
+        }
+
+        // Load therapy areas
+        async function loadTherapyAreas() {
+            try {
+                const response = await fetch('tables/therapy_areas?limit=100');
+                const data = await response.json();
+                therapyAreas = data.data;
+                
+                const select = document.getElementById('therapyAreaSelect');
+                therapyAreas.forEach(therapy => {
+                    const option = document.createElement('option');
+                    option.value = therapy.therapy_name;
+                    option.textContent = therapy.therapy_name;
+                    select.appendChild(option);
+                });
+            } catch (error) {
+                console.error('Error loading therapy areas:', error);
+                showAlert('Error loading therapy areas', 'error');
+            }
+        }
+
+        // Load commentary
+        async function loadCommentary() {
+            const therapyArea = document.getElementById('therapyAreaSelect').value;
+            const section = document.getElementById('sectionSelect').value;
+
+            if (!therapyArea) {
+                showAlert('Please select a therapy area', 'warning');
+                return;
+            }
+
+            document.getElementById('loadingIndicator').classList.remove('hidden');
+            document.getElementById('editorSection').classList.add('hidden');
+
+            try {
+                const response = await fetch(
+                    `tables/market_intel_commentary?search=${encodeURIComponent(therapyArea)}&limit=100`
+                );
+                const data = await response.json();
+                
+                // Find commentary for this therapy area and section
+                const commentary = data.data.find(
+                    c => c.therapy_area === therapyArea && c.section === section
+                );
+
+                // Update editor
+                const sectionName = section === 'market_size_growth' ? 'Market Size & Growth' : 'Market Shares';
+                document.getElementById('editorTitle').textContent = 
+                    `${therapyArea} - ${sectionName}`;
+
+                if (commentary) {
+                    document.getElementById('commentaryText').value = commentary.commentary || '';
+                    const date = new Date(commentary.last_updated);
+                    document.getElementById('lastUpdated').textContent = 
+                        'Last updated: ' + date.toLocaleDateString('en-US', {
+                            year: 'numeric',
+                            month: 'long',
+                            day: 'numeric',
+                            hour: '2-digit',
+                            minute: '2-digit'
+                        });
+                } else {
+                    document.getElementById('commentaryText').value = '';
+                    document.getElementById('lastUpdated').textContent = 'Never updated';
+                }
+
+                document.getElementById('editorSection').classList.remove('hidden');
+            } catch (error) {
+                console.error('Error loading commentary:', error);
+                showAlert('Error loading commentary', 'error');
+            } finally {
+                document.getElementById('loadingIndicator').classList.add('hidden');
+            }
+        }
+
+        // Save commentary
+        async function saveCommentary(event) {
+            event.preventDefault();
+            
+            const therapyArea = document.getElementById('therapyAreaSelect').value;
+            const section = document.getElementById('sectionSelect').value;
+            const commentary = document.getElementById('commentaryText').value;
+
+            if (!therapyArea) {
+                showAlert('Please select a therapy area', 'warning');
+                return;
+            }
+
+            try {
+                // Check if commentary exists
+                const searchResponse = await fetch(
+                    `tables/market_intel_commentary?search=${encodeURIComponent(therapyArea)}&limit=100`
+                );
+                const searchData = await searchResponse.json();
+                const existing = searchData.data.find(
+                    c => c.therapy_area === therapyArea && c.section === section
+                );
+
+                const payload = {
+                    therapy_area: therapyArea,
+                    section: section,
+                    commentary: commentary,
+                    last_updated: new Date().toISOString(),
+                    updated_by: currentUser.email,
+                    year: new Date().getFullYear(),
+                    quarter: ''
+                };
+
+                let response;
+                if (existing) {
+                    // Update existing
+                    response = await fetch(`tables/market_intel_commentary/${existing.id}`, {
+                        method: 'PUT',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+                } else {
+                    // Create new
+                    response = await fetch('tables/market_intel_commentary', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+                }
+
+                if (response.ok) {
+                    document.getElementById('successModal').classList.remove('hidden');
+                    await loadCommentary(); // Reload to update timestamp
+                } else {
+                    throw new Error('Failed to save commentary');
+                }
+            } catch (error) {
+                console.error('Error saving commentary:', error);
+                showAlert('Error saving commentary', 'error');
+            }
+        }
+
+        // Clear form
+        function clearForm() {
+            document.getElementById('commentaryText').value = '';
+        }
+
+        // Show alert
+        function showAlert(message, type = 'info') {
+            const alertContainer = document.getElementById('alertContainer');
+            const alertColors = {
+                success: 'bg-green-50 border-green-200 text-green-800',
+                error: 'bg-red-50 border-red-200 text-red-800',
+                warning: 'bg-yellow-50 border-yellow-200 text-yellow-800',
+                info: 'bg-blue-50 border-blue-200 text-blue-800'
+            };
+            
+            const alertHtml = `
+                <div class="${alertColors[type]} border rounded-lg p-4 mb-4">
+                    <div class="flex items-center">
+                        <i class="fas fa-info-circle mr-3"></i>
+                        <span>${message}</span>
+                    </div>
+                </div>
+            `;
+            
+            alertContainer.innerHTML = alertHtml;
+            setTimeout(() => {
+                alertContainer.innerHTML = '';
+            }, 5000);
+        }
+
+        // Close success modal
+        function closeSuccessModal() {
+            document.getElementById('successModal').classList.add('hidden');
+        }
+
+        // Event listeners
+        document.getElementById('loadCommentaryBtn').addEventListener('click', loadCommentary);
+        document.getElementById('commentaryForm').addEventListener('submit', saveCommentary);
+        document.getElementById('clearBtn').addEventListener('click', clearForm);
+
+        // Initialize on load
+        document.addEventListener('DOMContentLoaded', initialize);
+    </script>
+</body>
+</html>

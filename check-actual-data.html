@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Check Actual Data</title>
+    <style>
+        body { font-family: Arial; padding: 20px; }
+        .section { margin: 20px 0; padding: 15px; border: 1px solid #ddd; background: #f9f9f9; }
+        pre { background: white; padding: 10px; overflow-x: auto; border: 1px solid #ddd; }
+        h2 { color: #333; }
+    </style>
+</head>
+<body>
+    <h1>Check Actual Data Structure</h1>
+    
+    <div class="section">
+        <h2>1. Raw market_shares Table Data</h2>
+        <div id="rawShares"></div>
+    </div>
+    
+    <div class="section">
+        <h2>2. Raw market_subsegments Table Data</h2>
+        <div id="rawSubsegments"></div>
+    </div>
+    
+    <div class="section">
+        <h2>3. Comparison</h2>
+        <div id="comparison"></div>
+    </div>
+
+    <script>
+        async function checkData() {
+            try {
+                // Fetch raw market_shares
+                const sharesResponse = await fetch('tables/market_shares?limit=5');
+                const sharesData = await sharesResponse.json();
+                
+                document.getElementById('rawShares').innerHTML = `
+                    <p>Total records: <strong>${sharesData.total}</strong></p>
+                    <p>First 5 records:</p>
+                    <pre>${JSON.stringify(sharesData.data, null, 2)}</pre>
+                    <p><strong>Fields in first record:</strong></p>
+                    <pre>${sharesData.data.length > 0 ? JSON.stringify(Object.keys(sharesData.data[0]), null, 2) : 'No data'}</pre>
+                `;
+                
+                // Fetch raw market_subsegments
+                const subsegmentsResponse = await fetch('tables/market_subsegments?limit=5');
+                const subsegmentsData = await subsegmentsResponse.json();
+                
+                document.getElementById('rawSubsegments').innerHTML = `
+                    <p>Total records: <strong>${subsegmentsData.total}</strong></p>
+                    <p>First 5 records:</p>
+                    <pre>${JSON.stringify(subsegmentsData.data, null, 2)}</pre>
+                    <p><strong>Fields in first record:</strong></p>
+                    <pre>${subsegmentsData.data.length > 0 ? JSON.stringify(Object.keys(subsegmentsData.data[0]), null, 2) : 'No data'}</pre>
+                `;
+                
+                // Comparison
+                const sharesSample = sharesData.data.length > 0 ? sharesData.data[0] : null;
+                const subsegmentsSample = subsegmentsData.data.length > 0 ? subsegmentsData.data[0] : null;
+                
+                let comparisonHTML = '<h3>Field Comparison:</h3>';
+                
+                if (sharesSample) {
+                    comparisonHTML += '<p><strong>market_shares has:</strong></p><ul>';
+                    if ('company_name' in sharesSample) comparisonHTML += '<li>✅ company_name</li>';
+                    else comparisonHTML += '<li>❌ company_name (MISSING!)</li>';
+                    
+                    if ('market_share' in sharesSample) comparisonHTML += '<li>✅ market_share</li>';
+                    else comparisonHTML += '<li>❌ market_share (MISSING!)</li>';
+                    
+                    if ('subsegment' in sharesSample) comparisonHTML += '<li>⚠️ subsegment (should be company_name)</li>';
+                    if ('share' in sharesSample) comparisonHTML += '<li>⚠️ share (should be market_share)</li>';
+                    comparisonHTML += '</ul>';
+                }
+                
+                if (subsegmentsSample) {
+                    comparisonHTML += '<p><strong>market_subsegments has:</strong></p><ul>';
+                    if ('subsegment' in subsegmentsSample) comparisonHTML += '<li>✅ subsegment</li>';
+                    if ('market_size' in subsegmentsSample) comparisonHTML += '<li>✅ market_size</li>';
+                    comparisonHTML += '</ul>';
+                }
+                
+                // Check if they're identical (wrong!)
+                if (sharesSample && subsegmentsSample) {
+                    const sharesFields = Object.keys(sharesSample).sort();
+                    const subsegmentsFields = Object.keys(subsegmentsSample).sort();
+                    
+                    if (JSON.stringify(sharesFields) === JSON.stringify(subsegmentsFields)) {
+                        comparisonHTML += '<p style="color: red; font-weight: bold;">❌ ERROR: market_shares and market_subsegments have IDENTICAL structure!</p>';
+                        comparisonHTML += '<p>This means market_shares table was created with wrong schema!</p>';
+                    } else {
+                        comparisonHTML += '<p style="color: green;">✅ Tables have different structures (correct)</p>';
+                    }
+                }
+                
+                document.getElementById('comparison').innerHTML = comparisonHTML;
+                
+            } catch (error) {
+                document.getElementById('comparison').innerHTML = `
+                    <p style="color: red;">ERROR: ${error.message}</p>
+                    <pre>${error.stack}</pre>
+                `;
+            }
+        }
+        
+        checkData();
+    </script>
+</body>
+</html>

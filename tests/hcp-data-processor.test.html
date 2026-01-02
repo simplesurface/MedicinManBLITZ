@@ -1,0 +1,914 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HCP Data Processor - Unit Tests</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 30px;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 28px;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            font-size: 14px;
+            opacity: 0.9;
+        }
+
+        .controls {
+            padding: 20px 30px;
+            background: #f8f9fa;
+            border-bottom: 1px solid #e9ecef;
+            display: flex;
+            gap: 15px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 10px 24px;
+            border: none;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-primary {
+            background: #667eea;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #5568d3;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-secondary {
+            background: #6c757d;
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            background: #5a6268;
+        }
+
+        .summary {
+            padding: 30px;
+            background: #f8f9fa;
+            border-bottom: 1px solid #e9ecef;
+        }
+
+        .summary-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        .summary-card {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            border-left: 4px solid #667eea;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+
+        .summary-card .label {
+            font-size: 12px;
+            color: #6c757d;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 8px;
+        }
+
+        .summary-card .value {
+            font-size: 24px;
+            font-weight: 700;
+            color: #2d3748;
+        }
+
+        .summary-card.success {
+            border-left-color: #28a745;
+        }
+
+        .summary-card.danger {
+            border-left-color: #dc3545;
+        }
+
+        .summary-card.warning {
+            border-left-color: #ffc107;
+        }
+
+        .results {
+            padding: 30px;
+        }
+
+        .test-suite {
+            margin-bottom: 30px;
+        }
+
+        .suite-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 15px 20px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .suite-header:hover {
+            background: #e9ecef;
+        }
+
+        .suite-header .icon {
+            font-size: 20px;
+        }
+
+        .suite-header h3 {
+            flex: 1;
+            font-size: 16px;
+            color: #2d3748;
+        }
+
+        .suite-header .badge {
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .badge.success {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .badge.danger {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        .test-case {
+            padding: 15px 20px;
+            margin-bottom: 10px;
+            border-radius: 6px;
+            border-left: 4px solid;
+            background: #f8f9fa;
+            transition: all 0.3s;
+        }
+
+        .test-case:hover {
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+
+        .test-case.pass {
+            border-left-color: #28a745;
+            background: #f1f9f3;
+        }
+
+        .test-case.fail {
+            border-left-color: #dc3545;
+            background: #fef5f5;
+        }
+
+        .test-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 8px;
+        }
+
+        .test-icon {
+            font-size: 18px;
+        }
+
+        .test-name {
+            flex: 1;
+            font-size: 14px;
+            font-weight: 600;
+            color: #2d3748;
+        }
+
+        .test-time {
+            font-size: 12px;
+            color: #6c757d;
+        }
+
+        .test-details {
+            margin-left: 28px;
+            font-size: 13px;
+            color: #6c757d;
+            line-height: 1.6;
+        }
+
+        .test-details code {
+            background: #e9ecef;
+            padding: 2px 6px;
+            border-radius: 3px;
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+        }
+
+        .error-message {
+            margin-top: 8px;
+            padding: 10px;
+            background: #fff5f5;
+            border-left: 3px solid #dc3545;
+            border-radius: 4px;
+            color: #721c24;
+            font-size: 12px;
+            font-family: 'Courier New', monospace;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: #e9ecef;
+            border-radius: 4px;
+            overflow: hidden;
+            margin-top: 20px;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #28a745 0%, #20c997 100%);
+            transition: width 0.3s;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 60px 30px;
+        }
+
+        .spinner {
+            width: 50px;
+            height: 50px;
+            border: 4px solid #e9ecef;
+            border-top-color: #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .hidden {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🧪 HCP Data Processor - Unit Tests</h1>
+            <p>Comprehensive normalization and validation test suite</p>
+        </div>
+
+        <div class="controls">
+            <button class="btn btn-primary" onclick="runAllTests()">
+                ▶️ Run All Tests
+            </button>
+            <button class="btn btn-secondary" onclick="clearResults()">
+                🗑️ Clear Results
+            </button>
+        </div>
+
+        <div id="loading" class="loading hidden">
+            <div class="spinner"></div>
+            <p>Running tests...</p>
+        </div>
+
+        <div id="summary" class="summary hidden">
+            <div class="summary-grid">
+                <div class="summary-card success">
+                    <div class="label">Tests Passed</div>
+                    <div class="value" id="passedCount">0</div>
+                </div>
+                <div class="summary-card danger">
+                    <div class="label">Tests Failed</div>
+                    <div class="value" id="failedCount">0</div>
+                </div>
+                <div class="summary-card">
+                    <div class="label">Total Tests</div>
+                    <div class="value" id="totalCount">0</div>
+                </div>
+                <div class="summary-card warning">
+                    <div class="label">Duration</div>
+                    <div class="value" id="duration">0ms</div>
+                </div>
+            </div>
+            <div class="progress-bar">
+                <div class="progress-fill" id="progressFill" style="width: 0%"></div>
+            </div>
+        </div>
+
+        <div id="results" class="results"></div>
+    </div>
+
+    <script src="../js/hcp-data-processor.js"></script>
+    <script>
+        // Test Framework
+        class TestRunner {
+            constructor() {
+                this.suites = [];
+                this.results = {
+                    passed: 0,
+                    failed: 0,
+                    total: 0,
+                    duration: 0
+                };
+            }
+
+            suite(name, tests) {
+                this.suites.push({ name, tests });
+            }
+
+            async run() {
+                const startTime = performance.now();
+                this.results = { passed: 0, failed: 0, total: 0, duration: 0 };
+                
+                const resultsHtml = [];
+
+                for (const suite of this.suites) {
+                    const suiteResults = [];
+                    let suitePassed = 0;
+                    let suiteFailed = 0;
+
+                    for (const test of suite.tests) {
+                        this.results.total++;
+                        const testStart = performance.now();
+                        
+                        try {
+                            test.fn();
+                            this.results.passed++;
+                            suitePassed++;
+                            const testTime = (performance.now() - testStart).toFixed(2);
+                            
+                            suiteResults.push({
+                                name: test.name,
+                                passed: true,
+                                time: testTime,
+                                details: test.description
+                            });
+                        } catch (error) {
+                            this.results.failed++;
+                            suiteFailed++;
+                            const testTime = (performance.now() - testStart).toFixed(2);
+                            
+                            suiteResults.push({
+                                name: test.name,
+                                passed: false,
+                                time: testTime,
+                                details: test.description,
+                                error: error.message
+                            });
+                        }
+                    }
+
+                    resultsHtml.push(this.renderSuite(suite.name, suiteResults, suitePassed, suiteFailed));
+                }
+
+                this.results.duration = (performance.now() - startTime).toFixed(2);
+                
+                return {
+                    results: this.results,
+                    html: resultsHtml.join('')
+                };
+            }
+
+            renderSuite(name, tests, passed, failed) {
+                const total = passed + failed;
+                const status = failed === 0 ? 'success' : 'danger';
+                
+                let html = `
+                    <div class="test-suite">
+                        <div class="suite-header">
+                            <span class="icon">${failed === 0 ? '✅' : '❌'}</span>
+                            <h3>${name}</h3>
+                            <span class="badge ${status}">${passed}/${total} passed</span>
+                        </div>
+                `;
+
+                for (const test of tests) {
+                    html += `
+                        <div class="test-case ${test.passed ? 'pass' : 'fail'}">
+                            <div class="test-header">
+                                <span class="test-icon">${test.passed ? '✓' : '✗'}</span>
+                                <span class="test-name">${test.name}</span>
+                                <span class="test-time">${test.time}ms</span>
+                            </div>
+                            <div class="test-details">${test.details}</div>
+                            ${test.error ? `<div class="error-message">${test.error}</div>` : ''}
+                        </div>
+                    `;
+                }
+
+                html += '</div>';
+                return html;
+            }
+        }
+
+        // Assertion helpers
+        function assert(condition, message) {
+            if (!condition) {
+                throw new Error(message || 'Assertion failed');
+            }
+        }
+
+        function assertEqual(actual, expected, message) {
+            if (actual !== expected) {
+                throw new Error(message || `Expected ${expected}, got ${actual}`);
+            }
+        }
+
+        function assertDeepEqual(actual, expected, message) {
+            if (JSON.stringify(actual) !== JSON.stringify(expected)) {
+                throw new Error(message || `Expected ${JSON.stringify(expected)}, got ${JSON.stringify(actual)}`);
+            }
+        }
+
+        function assertArrayContains(array, item, message) {
+            if (!array.includes(item)) {
+                throw new Error(message || `Array does not contain ${item}`);
+            }
+        }
+
+        // Test Suites
+        const runner = new TestRunner();
+
+        // Suite 1: Phone Number Normalization
+        runner.suite('Phone Number Normalization', [
+            {
+                name: 'Should normalize standard phone number',
+                description: 'Normalizes <code>040 30418888</code> to <code>04030418888</code>',
+                fn: () => {
+                    const result = HCPDataProcessor.normalizePhone('040 30418888');
+                    assertEqual(result, '04030418888', 'Phone normalization failed');
+                }
+            },
+            {
+                name: 'Should handle phone with dashes',
+                description: 'Normalizes <code>040-3041-8888</code> to <code>04030418888</code>',
+                fn: () => {
+                    const result = HCPDataProcessor.normalizePhone('040-3041-8888');
+                    assertEqual(result, '04030418888', 'Phone with dashes failed');
+                }
+            },
+            {
+                name: 'Should handle phone with parentheses',
+                description: 'Normalizes <code>(040) 3041 8888</code> to <code>04030418888</code>',
+                fn: () => {
+                    const result = HCPDataProcessor.normalizePhone('(040) 3041 8888');
+                    assertEqual(result, '04030418888', 'Phone with parentheses failed');
+                }
+            },
+            {
+                name: 'Should handle phone with +91 prefix',
+                description: 'Normalizes <code>+91 40 30418888</code> to <code>914030418888</code>',
+                fn: () => {
+                    const result = HCPDataProcessor.normalizePhone('+91 40 30418888');
+                    assertEqual(result, '914030418888', 'Phone with +91 failed');
+                }
+            },
+            {
+                name: 'Should handle empty phone',
+                description: 'Returns empty string for null/undefined/empty input',
+                fn: () => {
+                    assertEqual(HCPDataProcessor.normalizePhone(''), '', 'Empty string failed');
+                    assertEqual(HCPDataProcessor.normalizePhone(null), '', 'Null failed');
+                    assertEqual(HCPDataProcessor.normalizePhone(undefined), '', 'Undefined failed');
+                }
+            },
+            {
+                name: 'Should preserve valid numeric phone',
+                description: 'Keeps <code>04030418888</code> as is',
+                fn: () => {
+                    const result = HCPDataProcessor.normalizePhone('04030418888');
+                    assertEqual(result, '04030418888', 'Valid numeric phone changed');
+                }
+            }
+        ]);
+
+        // Suite 2: Therapy Area Normalization
+        runner.suite('Therapy Area Normalization', [
+            {
+                name: 'Should extract therapy areas from record',
+                description: 'Extracts 31 therapy areas from sample record',
+                fn: () => {
+                    const record = {
+                        'Therapy Area-1': 'Anesthesiology',
+                        'Therapy Area-2': 'Cardiology',
+                        'Therapy Area-3': 'Dermatology',
+                        'Therapy Area-31': 'Urology'
+                    };
+                    const result = HCPDataProcessor.normalizeTherapyAreas(record);
+                    assert(result.length >= 4, `Expected at least 4 areas, got ${result.length}`);
+                    assertArrayContains(result, 'Anesthesiology', 'Missing Anesthesiology');
+                    assertArrayContains(result, 'Cardiology', 'Missing Cardiology');
+                }
+            },
+            {
+                name: 'Should skip empty therapy areas',
+                description: 'Ignores null, undefined, and empty string therapy areas',
+                fn: () => {
+                    const record = {
+                        'Therapy Area-1': 'Cardiology',
+                        'Therapy Area-2': '',
+                        'Therapy Area-3': null,
+                        'Therapy Area-4': undefined,
+                        'Therapy Area-5': 'Dermatology'
+                    };
+                    const result = HCPDataProcessor.normalizeTherapyAreas(record);
+                    assertEqual(result.length, 2, `Expected 2 areas, got ${result.length}`);
+                    assertArrayContains(result, 'Cardiology', 'Missing Cardiology');
+                    assertArrayContains(result, 'Dermatology', 'Missing Dermatology');
+                }
+            },
+            {
+                name: 'Should handle no therapy areas',
+                description: 'Returns empty array when no therapy areas present',
+                fn: () => {
+                    const record = { 'Hospital_Clinic_Name': 'Test Hospital' };
+                    const result = HCPDataProcessor.normalizeTherapyAreas(record);
+                    assertEqual(result.length, 0, `Expected empty array, got ${result.length} items`);
+                }
+            },
+            {
+                name: 'Should trim therapy area values',
+                description: 'Removes leading/trailing whitespace from therapy areas',
+                fn: () => {
+                    const record = {
+                        'Therapy Area-1': '  Cardiology  ',
+                        'Therapy Area-2': ' Dermatology'
+                    };
+                    const result = HCPDataProcessor.normalizeTherapyAreas(record);
+                    assertArrayContains(result, 'Cardiology', 'Cardiology not trimmed');
+                    assertArrayContains(result, 'Dermatology', 'Dermatology not trimmed');
+                }
+            }
+        ]);
+
+        // Suite 3: Coordinate Normalization
+        runner.suite('Coordinate Normalization', [
+            {
+                name: 'Should parse valid latitude string',
+                description: 'Converts <code>"17.4274003"</code> to <code>17.4274003</code>',
+                fn: () => {
+                    const result = HCPDataProcessor.normalizeCoordinate('17.4274003', 'latitude');
+                    assertEqual(result, 17.4274003, 'Latitude parsing failed');
+                }
+            },
+            {
+                name: 'Should parse valid longitude string',
+                description: 'Converts <code>"78.4311174"</code> to <code>78.4311174</code>',
+                fn: () => {
+                    const result = HCPDataProcessor.normalizeCoordinate('78.4311174', 'longitude');
+                    assertEqual(result, 78.4311174, 'Longitude parsing failed');
+                }
+            },
+            {
+                name: 'Should handle numeric input',
+                description: 'Accepts numeric latitude/longitude values',
+                fn: () => {
+                    assertEqual(HCPDataProcessor.normalizeCoordinate(17.4274, 'latitude'), 17.4274);
+                    assertEqual(HCPDataProcessor.normalizeCoordinate(78.4311, 'longitude'), 78.4311);
+                }
+            },
+            {
+                name: 'Should validate latitude range',
+                description: 'Returns null for latitude outside -90 to 90',
+                fn: () => {
+                    assertEqual(HCPDataProcessor.normalizeCoordinate('100', 'latitude'), null);
+                    assertEqual(HCPDataProcessor.normalizeCoordinate('-95', 'latitude'), null);
+                    assertEqual(HCPDataProcessor.normalizeCoordinate('45', 'latitude'), 45);
+                }
+            },
+            {
+                name: 'Should validate longitude range',
+                description: 'Returns null for longitude outside -180 to 180',
+                fn: () => {
+                    assertEqual(HCPDataProcessor.normalizeCoordinate('200', 'longitude'), null);
+                    assertEqual(HCPDataProcessor.normalizeCoordinate('-190', 'longitude'), null);
+                    assertEqual(HCPDataProcessor.normalizeCoordinate('90', 'longitude'), 90);
+                }
+            },
+            {
+                name: 'Should return null for invalid coordinates',
+                description: 'Handles empty, null, NaN, and non-numeric values',
+                fn: () => {
+                    assertEqual(HCPDataProcessor.normalizeCoordinate('', 'latitude'), null);
+                    assertEqual(HCPDataProcessor.normalizeCoordinate(null, 'latitude'), null);
+                    assertEqual(HCPDataProcessor.normalizeCoordinate('abc', 'latitude'), null);
+                    assertEqual(HCPDataProcessor.normalizeCoordinate(undefined, 'longitude'), null);
+                }
+            }
+        ]);
+
+        // Suite 4: Website Normalization
+        runner.suite('Website Normalization', [
+            {
+                name: 'Should add https:// to website',
+                description: 'Converts <code>www.hospital.com</code> to <code>https://www.hospital.com</code>',
+                fn: () => {
+                    const result = HCPDataProcessor.normalizeWebsite('www.hospital.com');
+                    assertEqual(result, 'https://www.hospital.com', 'Website normalization failed');
+                }
+            },
+            {
+                name: 'Should preserve existing https://',
+                description: 'Keeps <code>https://www.hospital.com</code> unchanged',
+                fn: () => {
+                    const result = HCPDataProcessor.normalizeWebsite('https://www.hospital.com');
+                    assertEqual(result, 'https://www.hospital.com', 'HTTPS preserved failed');
+                }
+            },
+            {
+                name: 'Should preserve existing http://',
+                description: 'Keeps <code>http://www.hospital.com</code> unchanged',
+                fn: () => {
+                    const result = HCPDataProcessor.normalizeWebsite('http://www.hospital.com');
+                    assertEqual(result, 'http://www.hospital.com', 'HTTP preserved failed');
+                }
+            },
+            {
+                name: 'Should handle empty website',
+                description: 'Returns empty string for null/undefined/empty',
+                fn: () => {
+                    assertEqual(HCPDataProcessor.normalizeWebsite(''), '', 'Empty string failed');
+                    assertEqual(HCPDataProcessor.normalizeWebsite(null), '', 'Null failed');
+                    assertEqual(HCPDataProcessor.normalizeWebsite(undefined), '', 'Undefined failed');
+                }
+            },
+            {
+                name: 'Should trim whitespace',
+                description: 'Removes leading/trailing spaces from website',
+                fn: () => {
+                    const result = HCPDataProcessor.normalizeWebsite('  www.hospital.com  ');
+                    assertEqual(result, 'https://www.hospital.com', 'Whitespace trim failed');
+                }
+            }
+        ]);
+
+        // Suite 5: Email Validation
+        runner.suite('Email Validation', [
+            {
+                name: 'Should validate correct email',
+                description: 'Accepts <code>info@hospital.com</code>',
+                fn: () => {
+                    const result = HCPDataProcessor.normalizeEmail('info@hospital.com');
+                    assertEqual(result, 'info@hospital.com', 'Valid email rejected');
+                }
+            },
+            {
+                name: 'Should convert email to lowercase',
+                description: 'Converts <code>Info@Hospital.COM</code> to <code>info@hospital.com</code>',
+                fn: () => {
+                    const result = HCPDataProcessor.normalizeEmail('Info@Hospital.COM');
+                    assertEqual(result, 'info@hospital.com', 'Email case conversion failed');
+                }
+            },
+            {
+                name: 'Should reject invalid email format',
+                description: 'Returns empty string for invalid formats',
+                fn: () => {
+                    assertEqual(HCPDataProcessor.normalizeEmail('notanemail'), '', 'Invalid email accepted');
+                    assertEqual(HCPDataProcessor.normalizeEmail('missing@'), '', 'Incomplete email accepted');
+                    assertEqual(HCPDataProcessor.normalizeEmail('@nodomain.com'), '', 'Email without user accepted');
+                }
+            },
+            {
+                name: 'Should handle empty email',
+                description: 'Returns empty string for null/undefined/empty',
+                fn: () => {
+                    assertEqual(HCPDataProcessor.normalizeEmail(''), '', 'Empty string failed');
+                    assertEqual(HCPDataProcessor.normalizeEmail(null), '', 'Null failed');
+                    assertEqual(HCPDataProcessor.normalizeEmail(undefined), '', 'Undefined failed');
+                }
+            },
+            {
+                name: 'Should trim whitespace',
+                description: 'Removes leading/trailing spaces from email',
+                fn: () => {
+                    const result = HCPDataProcessor.normalizeEmail('  info@hospital.com  ');
+                    assertEqual(result, 'info@hospital.com', 'Email whitespace trim failed');
+                }
+            }
+        ]);
+
+        // Suite 6: HCP Count Normalization
+        runner.suite('HCP Count Normalization', [
+            {
+                name: 'Should parse string HCP count',
+                description: 'Converts <code>"24"</code> to <code>24</code>',
+                fn: () => {
+                    const result = HCPDataProcessor.normalizeHCPCount('24');
+                    assertEqual(result, 24, 'String HCP count parsing failed');
+                }
+            },
+            {
+                name: 'Should handle numeric input',
+                description: 'Accepts numeric HCP count values',
+                fn: () => {
+                    const result = HCPDataProcessor.normalizeHCPCount(24);
+                    assertEqual(result, 24, 'Numeric HCP count failed');
+                }
+            },
+            {
+                name: 'Should default to 0 for invalid input',
+                description: 'Returns 0 for negative, NaN, null, empty values',
+                fn: () => {
+                    assertEqual(HCPDataProcessor.normalizeHCPCount(''), 0, 'Empty string failed');
+                    assertEqual(HCPDataProcessor.normalizeHCPCount(null), 0, 'Null failed');
+                    assertEqual(HCPDataProcessor.normalizeHCPCount(undefined), 0, 'Undefined failed');
+                    assertEqual(HCPDataProcessor.normalizeHCPCount('abc'), 0, 'NaN failed');
+                    assertEqual(HCPDataProcessor.normalizeHCPCount(-5), 0, 'Negative failed');
+                }
+            },
+            {
+                name: 'Should handle decimal values',
+                description: 'Rounds decimal HCP counts to integers',
+                fn: () => {
+                    assertEqual(HCPDataProcessor.normalizeHCPCount(24.7), 24, 'Decimal rounding failed');
+                    assertEqual(HCPDataProcessor.normalizeHCPCount('24.3'), 24, 'String decimal failed');
+                }
+            }
+        ]);
+
+        // Suite 7: Full Record Transformation
+        runner.suite('Full Record Transformation', [
+            {
+                name: 'Should transform complete record',
+                description: 'Transforms all fields from JSON to normalized database format',
+                fn: () => {
+                    const record = {
+                        'Hospital_Clinic_Name': 'Care Hospital, Banjara',
+                        'Latitude': '17.4274003',
+                        'Longitude': '78.4311174',
+                        'Full_Address': 'Road No.1, Banjara Hills, Hyderabad',
+                        'Hospital_Type': 'Hospital',
+                        'HCP_Count': '24',
+                        'Website': 'www.carehospitals.com',
+                        'Email': 'Info@CareHospitals.COM',
+                        'Phone #1': '040 30418888',
+                        'City': 'Hyderabad',
+                        'State': 'Telangana',
+                        'Therapy_Area_Key': 'Cardiac/Cardiology',
+                        'Therapy Area-1': 'Cardiology',
+                        'Therapy Area-2': 'Dermatology'
+                    };
+
+                    const result = HCPDataProcessor.transformRecord(record);
+                    
+                    assertEqual(result.facility_name, 'Care Hospital, Banjara', 'Name failed');
+                    assertEqual(result.latitude, 17.4274003, 'Latitude failed');
+                    assertEqual(result.longitude, 78.4311174, 'Longitude failed');
+                    assertEqual(result.facility_type, 'Hospital', 'Type failed');
+                    assertEqual(result.hcp_count, 24, 'HCP count failed');
+                    assertEqual(result.website, 'https://www.carehospitals.com', 'Website failed');
+                    assertEqual(result.email, 'info@carehospitals.com', 'Email failed');
+                    assertEqual(result.phone_1, '04030418888', 'Phone failed');
+                    assertEqual(result.city, 'Hyderabad', 'City failed');
+                    assertEqual(result.state, 'Telangana', 'State failed');
+                    assertEqual(result.therapy_area_key, 'Cardiac/Cardiology', 'Therapy key failed');
+                    assert(result.therapy_areas.includes('Cardiology'), 'Therapy areas failed');
+                    assert(result.id && result.id.length > 0, 'ID generation failed');
+                }
+            },
+            {
+                name: 'Should handle missing optional fields',
+                description: 'Gracefully handles records with missing data',
+                fn: () => {
+                    const record = {
+                        'Hospital_Clinic_Name': 'Test Hospital',
+                        'Latitude': '17.4274',
+                        'Longitude': '78.4311',
+                        'Therapy_Area_Key': 'Cardiac/Cardiology'
+                    };
+
+                    const result = HCPDataProcessor.transformRecord(record);
+                    
+                    assertEqual(result.facility_name, 'Test Hospital', 'Name failed');
+                    assertEqual(result.website, '', 'Missing website failed');
+                    assertEqual(result.email, '', 'Missing email failed');
+                    assertEqual(result.phone_1, '', 'Missing phone failed');
+                    assertEqual(result.hcp_count, 0, 'Missing HCP count failed');
+                }
+            }
+        ]);
+
+        // Suite 8: Duplicate Detection
+        runner.suite('Duplicate Detection', [
+            {
+                name: 'Should detect exact duplicate names',
+                description: 'Identifies records with same facility name',
+                fn: () => {
+                    const records = [
+                        { facility_name: 'Care Hospital', city: 'Hyderabad', id: '1' },
+                        { facility_name: 'Care Hospital', city: 'Hyderabad', id: '2' }
+                    ];
+                    
+                    const duplicates = HCPDataProcessor.detectDuplicates(records);
+                    assert(duplicates.length > 0, 'Duplicates not detected');
+                    assert(duplicates[0].count === 2, 'Duplicate count incorrect');
+                }
+            },
+            {
+                name: 'Should handle no duplicates',
+                description: 'Returns empty array when all names are unique',
+                fn: () => {
+                    const records = [
+                        { facility_name: 'Care Hospital', city: 'Hyderabad', id: '1' },
+                        { facility_name: 'Apollo Hospital', city: 'Chennai', id: '2' }
+                    ];
+                    
+                    const duplicates = HCPDataProcessor.detectDuplicates(records);
+                    assertEqual(duplicates.length, 0, 'False duplicates detected');
+                }
+            }
+        ]);
+
+        // Test Execution
+        async function runAllTests() {
+            // Show loading
+            document.getElementById('loading').classList.remove('hidden');
+            document.getElementById('summary').classList.add('hidden');
+            document.getElementById('results').innerHTML = '';
+
+            // Small delay to show loading animation
+            await new Promise(resolve => setTimeout(resolve, 100));
+
+            // Run tests
+            const { results, html } = await runner.run();
+
+            // Hide loading
+            document.getElementById('loading').classList.add('hidden');
+
+            // Show summary
+            document.getElementById('summary').classList.remove('hidden');
+            document.getElementById('passedCount').textContent = results.passed;
+            document.getElementById('failedCount').textContent = results.failed;
+            document.getElementById('totalCount').textContent = results.total;
+            document.getElementById('duration').textContent = results.duration + 'ms';
+
+            const passRate = (results.passed / results.total) * 100;
+            document.getElementById('progressFill').style.width = passRate + '%';
+
+            // Show results
+            document.getElementById('results').innerHTML = html;
+
+            // Scroll to summary
+            document.getElementById('summary').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        function clearResults() {
+            document.getElementById('summary').classList.add('hidden');
+            document.getElementById('results').innerHTML = '';
+            document.getElementById('loading').classList.add('hidden');
+        }
+
+        // Auto-run tests on load
+        window.addEventListener('load', () => {
+            setTimeout(runAllTests, 500);
+        });
+    </script>
+</body>
+</html>

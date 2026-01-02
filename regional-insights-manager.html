@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Regional Insights Manager - Admin</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .file-drop-zone {
+            border: 2px dashed #d1d5db;
+            transition: all 0.3s ease;
+        }
+        .file-drop-zone:hover, .file-drop-zone.dragover {
+            border-color: #3b82f6;
+            background-color: #eff6ff;
+        }
+        .json-preview {
+            max-height: 400px;
+            overflow-y: auto;
+            font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
+            font-size: 12px;
+        }
+        .state-row:hover {
+            background-color: #f3f4f6;
+        }
+        .zone-north { background-color: #fef3c7; color: #b45309; }
+        .zone-south { background-color: #dbeafe; color: #1d4ed8; }
+        .zone-east { background-color: #fce7f3; color: #be185d; }
+        .zone-west { background-color: #dcfce7; color: #15803d; }
+        .zone-central { background-color: #f3e8ff; color: #7e22ce; }
+        .zone-ne { background-color: #ffedd5; color: #c2410c; }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+    <!-- Header -->
+    <header class="bg-white shadow-sm border-b border-gray-200">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center gap-4">
+                    <a href="admin-dashboard.html" class="text-gray-500 hover:text-gray-700">
+                        <i class="fas fa-arrow-left"></i>
+                    </a>
+                    <div>
+                        <h1 class="text-2xl font-bold text-gray-900">Regional Insights Manager</h1>
+                        <p class="text-sm text-gray-500">Upload and manage regional market intelligence data</p>
+                    </div>
+                </div>
+                <a href="dashboard.html" class="text-blue-600 hover:text-blue-700 text-sm">
+                    <i class="fas fa-external-link-alt mr-1"></i> View Dashboard
+                </a>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <!-- Info Card -->
+        <div class="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-6">
+            <div class="flex items-start gap-3">
+                <i class="fas fa-info-circle text-blue-600 mt-1"></i>
+                <div>
+                    <h3 class="font-semibold text-blue-900">About Regional Insights</h3>
+                    <p class="text-sm text-blue-700 mt-1">
+                        Regional Insights provides state-level market intelligence for each therapy area. 
+                        Upload JSON files containing market share, growth trends, and strategic summaries for all 36 Indian states/UTs.
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Therapy Area Selection -->
+        <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6 mb-6">
+            <h2 class="text-lg font-semibold text-gray-900 mb-4">Select Therapy Area</h2>
+            <div class="flex items-center gap-4">
+                <select id="therapyAreaSelect" class="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                    <option value="">Loading therapy areas...</option>
+                </select>
+                <button onclick="loadExistingData()" class="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition">
+                    <i class="fas fa-sync-alt mr-2"></i>Refresh Data
+                </button>
+            </div>
+        </div>
+
+        <!-- Upload Section -->
+        <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6 mb-6">
+            <h2 class="text-lg font-semibold text-gray-900 mb-4">Upload Regional Insights Data</h2>
+            
+            <!-- File Drop Zone -->
+            <div id="dropZone" class="file-drop-zone rounded-lg p-8 text-center mb-4">
+                <i class="fas fa-cloud-upload-alt text-4xl text-gray-400 mb-4"></i>
+                <p class="text-gray-600 mb-2">Drag & drop a JSON file here</p>
+                <p class="text-sm text-gray-400 mb-4">or</p>
+                <label class="cursor-pointer">
+                    <span class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition">
+                        Browse Files
+                    </span>
+                    <input type="file" id="fileInput" accept=".json" class="hidden">
+                </label>
+            </div>
+            
+            <!-- Expected Format -->
+            <div class="bg-gray-50 rounded-lg p-4 mb-4">
+                <h4 class="font-medium text-gray-700 mb-2">Expected JSON Format:</h4>
+                <pre class="text-xs text-gray-600 overflow-x-auto"><code>[
+  {
+    "State / UT": "Maharashtra",
+    "Zone": "West",
+    "Market Share (Proxy/Actual)": "14.90% (Actual)",
+    "Growth Trend": "13%",
+    "Key Proxy Indicator (Driver of Score)": "...",
+    "Dominant Opportunity": "...",
+    "State Insight Summary (Strategic View)": "..."
+  },
+  ...
+]</code></pre>
+            </div>
+
+            <!-- Preview Section -->
+            <div id="previewSection" class="hidden">
+                <h3 class="font-semibold text-gray-900 mb-3">Data Preview</h3>
+                <div class="bg-gray-900 rounded-lg p-4 json-preview text-green-400 mb-4">
+                    <pre id="jsonPreview"></pre>
+                </div>
+                <div class="flex items-center justify-between">
+                    <p class="text-sm text-gray-500">
+                        <span id="recordCount">0</span> records found
+                    </p>
+                    <div class="flex gap-3">
+                        <button onclick="cancelUpload()" class="px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition">
+                            Cancel
+                        </button>
+                        <button onclick="processUpload()" class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition">
+                            <i class="fas fa-upload mr-2"></i>Upload Data
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Current Data Section -->
+        <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+            <div class="flex items-center justify-between mb-4">
+                <h2 class="text-lg font-semibold text-gray-900">Current Regional Data</h2>
+                <div class="flex items-center gap-3">
+                    <span id="dataStats" class="text-sm text-gray-500">Loading...</span>
+                    <button onclick="clearAllData()" class="px-3 py-1.5 text-sm text-red-600 border border-red-200 rounded-lg hover:bg-red-50 transition">
+                        <i class="fas fa-trash-alt mr-1"></i>Clear All
+                    </button>
+                </div>
+            </div>
+            
+            <!-- Data Table -->
+            <div class="overflow-x-auto">
+                <table class="w-full text-sm">
+                    <thead>
+                        <tr class="border-b border-gray-200">
+                            <th class="text-left py-3 px-4 font-medium text-gray-600">#</th>
+                            <th class="text-left py-3 px-4 font-medium text-gray-600">State/UT</th>
+                            <th class="text-left py-3 px-4 font-medium text-gray-600">Zone</th>
+                            <th class="text-right py-3 px-4 font-medium text-gray-600">Market Share</th>
+                            <th class="text-right py-3 px-4 font-medium text-gray-600">Growth</th>
+                            <th class="text-left py-3 px-4 font-medium text-gray-600">Dominant Opportunity</th>
+                            <th class="text-center py-3 px-4 font-medium text-gray-600">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="dataTableBody">
+                        <tr>
+                            <td colspan="7" class="text-center py-8 text-gray-400">
+                                <i class="fas fa-spinner fa-spin mr-2"></i>Loading data...
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+
+    <!-- Delete Confirmation Modal -->
+    <div id="deleteModal" class="fixed inset-0 bg-black bg-opacity-50 hidden items-center justify-center z-50">
+        <div class="bg-white rounded-xl p-6 max-w-md w-full mx-4">
+            <h3 class="text-lg font-semibold text-gray-900 mb-2">Confirm Delete</h3>
+            <p class="text-gray-600 mb-4">Are you sure you want to delete this record? This action cannot be undone.</p>
+            <div class="flex justify-end gap-3">
+                <button onclick="closeDeleteModal()" class="px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50">
+                    Cancel
+                </button>
+                <button onclick="confirmDelete()" class="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700">
+                    Delete
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // State
+        let pendingData = null;
+        let currentTherapyArea = '';
+        let existingData = [];
+        let deleteRecordId = null;
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', async () => {
+            await loadTherapyAreas();
+            setupDragDrop();
+            setupFileInput();
+        });
+
+        // Load therapy areas
+        async function loadTherapyAreas() {
+            try {
+                const response = await fetch('tables/therapy_areas?limit=100');
+                const result = await response.json();
+                const therapyAreas = (result.data || []).sort((a, b) => 
+                    (a.display_order || 0) - (b.display_order || 0)
+                );
+
+                const select = document.getElementById('therapyAreaSelect');
+                select.innerHTML = '<option value="">Select a therapy area...</option>';
+                
+                therapyAreas.forEach(ta => {
+                    const option = document.createElement('option');
+                    option.value = ta.therapy_name;
+                    option.textContent = ta.therapy_name;
+                    select.appendChild(option);
+                });
+
+                // Auto-select first if available
+                if (therapyAreas.length > 0) {
+                    select.value = therapyAreas[0].therapy_name;
+                    currentTherapyArea = therapyAreas[0].therapy_name;
+                    await loadExistingData();
+                }
+
+                select.addEventListener('change', async (e) => {
+                    currentTherapyArea = e.target.value;
+                    await loadExistingData();
+                });
+            } catch (error) {
+                console.error('Error loading therapy areas:', error);
+            }
+        }
+
+        // Load existing data
+        async function loadExistingData() {
+            if (!currentTherapyArea) {
+                document.getElementById('dataTableBody').innerHTML = `
+                    <tr>
+                        <td colspan="7" class="text-center py-8 text-gray-400">
+                            Select a therapy area to view data
+                        </td>
+                    </tr>
+                `;
+                document.getElementById('dataStats').textContent = '';
+                return;
+            }
+
+            try {
+                const response = await fetch('tables/regional_insights?limit=100');
+                const result = await response.json();
+                
+                existingData = (result.data || []).filter(
+                    d => d.therapy_area && d.therapy_area.toLowerCase() === currentTherapyArea.toLowerCase()
+                ).sort((a, b) => (a.display_order || 999) - (b.display_order || 999));
+
+                renderDataTable();
+                
+                // Update stats
+                const totalShare = existingData.reduce((sum, d) => sum + (d.market_share || 0), 0);
+                document.getElementById('dataStats').textContent = 
+                    `${existingData.length} states/UTs • Total Share: ${totalShare.toFixed(2)}%`;
+                    
+            } catch (error) {
+                console.error('Error loading existing data:', error);
+                document.getElementById('dataTableBody').innerHTML = `
+                    <tr>
+                        <td colspan="7" class="text-center py-8 text-red-500">
+                            <i class="fas fa-exclamation-triangle mr-2"></i>Error loading data
+                        </td>
+                    </tr>
+                `;
+            }
+        }
+
+        // Render data table
+        function renderDataTable() {
+            const tbody = document.getElementById('dataTableBody');
+            
+            if (existingData.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="7" class="text-center py-8 text-gray-400">
+                            <i class="fas fa-map-marked-alt text-4xl mb-3 block"></i>
+                            No regional insights data for ${currentTherapyArea}
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+
+            tbody.innerHTML = existingData.map((item, index) => {
+                const zoneClass = `zone-${item.zone?.toLowerCase().replace(' ', '-')}`;
+                return `
+                    <tr class="state-row border-b border-gray-100">
+                        <td class="py-3 px-4 text-gray-400">${index + 1}</td>
+                        <td class="py-3 px-4 font-medium text-gray-900">${item.state_ut || '--'}</td>
+                        <td class="py-3 px-4">
+                            <span class="px-2 py-1 rounded text-xs font-medium ${zoneClass}">${item.zone || '--'}</span>
+                        </td>
+                        <td class="py-3 px-4 text-right font-semibold text-blue-600">
+                            ${item.market_share ? item.market_share.toFixed(2) + '%' : '--'}
+                            <span class="text-xs text-gray-400 ml-1">(${item.market_share_type || 'Actual'})</span>
+                        </td>
+                        <td class="py-3 px-4 text-right font-semibold text-green-600">
+                            ${item.growth_trend ? '+' + item.growth_trend + '%' : '--'}
+                        </td>
+                        <td class="py-3 px-4 text-gray-600 max-w-xs truncate" title="${item.dominant_opportunity || ''}">
+                            ${item.dominant_opportunity || '--'}
+                        </td>
+                        <td class="py-3 px-4 text-center">
+                            <button onclick="deleteRecord('${item.id}')" class="text-red-500 hover:text-red-700 p-1">
+                                <i class="fas fa-trash-alt"></i>
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        // Setup drag and drop
+        function setupDragDrop() {
+            const dropZone = document.getElementById('dropZone');
+            
+            ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+                dropZone.addEventListener(eventName, preventDefaults, false);
+            });
+
+            function preventDefaults(e) {
+                e.preventDefault();
+                e.stopPropagation();
+            }
+
+            ['dragenter', 'dragover'].forEach(eventName => {
+                dropZone.addEventListener(eventName, () => {
+                    dropZone.classList.add('dragover');
+                }, false);
+            });
+
+            ['dragleave', 'drop'].forEach(eventName => {
+                dropZone.addEventListener(eventName, () => {
+                    dropZone.classList.remove('dragover');
+                }, false);
+            });
+
+            dropZone.addEventListener('drop', handleDrop, false);
+        }
+
+        function handleDrop(e) {
+            const file = e.dataTransfer.files[0];
+            if (file && file.type === 'application/json') {
+                processFile(file);
+            } else {
+                alert('Please drop a valid JSON file.');
+            }
+        }
+
+        // Setup file input
+        function setupFileInput() {
+            document.getElementById('fileInput').addEventListener('change', (e) => {
+                const file = e.target.files[0];
+                if (file) {
+                    processFile(file);
+                }
+            });
+        }
+
+        // Process uploaded file
+        function processFile(file) {
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                try {
+                    const data = JSON.parse(e.target.result);
+                    
+                    if (!Array.isArray(data)) {
+                        throw new Error('JSON must be an array of state records');
+                    }
+
+                    // Transform data
+                    pendingData = data.map((item, index) => {
+                        // Parse market share
+                        const marketShareMatch = (item['Market Share (Proxy/Actual)'] || '').match(/^([\d.]+)%/);
+                        const marketShare = marketShareMatch ? parseFloat(marketShareMatch[1]) : 0;
+                        const marketShareType = (item['Market Share (Proxy/Actual)'] || '').includes('Est') ? 'Est' : 'Actual';
+                        
+                        // Parse growth
+                        const growthMatch = (item['Growth Trend'] || '').match(/(\d+)/);
+                        const growth = growthMatch ? parseInt(growthMatch[1]) : 0;
+
+                        return {
+                            therapy_area: currentTherapyArea,
+                            state_ut: item['State / UT'],
+                            zone: item['Zone'],
+                            market_share: marketShare,
+                            market_share_type: marketShareType,
+                            growth_trend: growth,
+                            key_driver: item['Key Proxy Indicator (Driver of Score)'],
+                            dominant_opportunity: item['Dominant Opportunity'],
+                            strategic_summary: item['State Insight Summary (Strategic View)'],
+                            display_order: index + 1
+                        };
+                    });
+
+                    // Show preview
+                    document.getElementById('jsonPreview').textContent = JSON.stringify(pendingData.slice(0, 3), null, 2) + 
+                        (pendingData.length > 3 ? '\n... and ' + (pendingData.length - 3) + ' more records' : '');
+                    document.getElementById('recordCount').textContent = pendingData.length;
+                    document.getElementById('previewSection').classList.remove('hidden');
+                    
+                } catch (error) {
+                    console.error('Error parsing JSON:', error);
+                    alert('Error parsing JSON file: ' + error.message);
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        // Cancel upload
+        function cancelUpload() {
+            pendingData = null;
+            document.getElementById('previewSection').classList.add('hidden');
+            document.getElementById('fileInput').value = '';
+        }
+
+        // Process upload
+        async function processUpload() {
+            if (!pendingData || pendingData.length === 0) return;
+            if (!currentTherapyArea) {
+                alert('Please select a therapy area first.');
+                return;
+            }
+
+            try {
+                // First, delete existing data for this therapy area
+                if (existingData.length > 0) {
+                    const deletePromises = existingData.map(item => 
+                        fetch(`tables/regional_insights/${item.id}`, { method: 'DELETE' })
+                    );
+                    await Promise.all(deletePromises);
+                }
+
+                // Then add new data
+                const response = await fetch('tables/regional_insights', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(pendingData)
+                });
+
+                if (!response.ok) {
+                    throw new Error('Failed to upload data');
+                }
+
+                alert(`Successfully uploaded ${pendingData.length} regional insights records for ${currentTherapyArea}!`);
+                cancelUpload();
+                await loadExistingData();
+                
+            } catch (error) {
+                console.error('Error uploading data:', error);
+                alert('Error uploading data: ' + error.message);
+            }
+        }
+
+        // Delete record
+        function deleteRecord(id) {
+            deleteRecordId = id;
+            document.getElementById('deleteModal').classList.remove('hidden');
+            document.getElementById('deleteModal').classList.add('flex');
+        }
+
+        function closeDeleteModal() {
+            deleteRecordId = null;
+            document.getElementById('deleteModal').classList.add('hidden');
+            document.getElementById('deleteModal').classList.remove('flex');
+        }
+
+        async function confirmDelete() {
+            if (!deleteRecordId) return;
+            
+            try {
+                const response = await fetch(`tables/regional_insights/${deleteRecordId}`, {
+                    method: 'DELETE'
+                });
+                
+                if (response.ok) {
+                    closeDeleteModal();
+                    await loadExistingData();
+                } else {
+                    throw new Error('Delete failed');
+                }
+            } catch (error) {
+                console.error('Error deleting record:', error);
+                alert('Error deleting record: ' + error.message);
+            }
+        }
+
+        // Clear all data
+        async function clearAllData() {
+            if (!currentTherapyArea) return;
+            
+            if (!confirm(`Are you sure you want to delete ALL regional insights data for ${currentTherapyArea}? This cannot be undone.`)) {
+                return;
+            }
+
+            try {
+                const deletePromises = existingData.map(item => 
+                    fetch(`tables/regional_insights/${item.id}`, { method: 'DELETE' })
+                );
+                await Promise.all(deletePromises);
+                
+                alert(`All regional insights data for ${currentTherapyArea} has been deleted.`);
+                await loadExistingData();
+            } catch (error) {
+                console.error('Error clearing data:', error);
+                alert('Error clearing data: ' + error.message);
+            }
+        }
+    </script>
+</body>
+</html>

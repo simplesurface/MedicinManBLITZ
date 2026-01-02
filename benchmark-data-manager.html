@@ -1,0 +1,476 @@
+<!DOCTYPE HTML>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Benchmark Data Management - Admin</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css">
+    <style>
+        .loader {
+            border: 3px solid #f3f4f6;
+            border-top: 3px solid #3b82f6;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            display: inline-block;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        .data-table th {
+            background: #f5f5f5;
+            padding: 12px;
+            text-align: left;
+            font-weight: 600;
+            border-bottom: 2px solid #ddd;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+        .data-table td {
+            padding: 12px;
+            border-bottom: 1px solid #eee;
+        }
+        .data-table tbody tr:hover {
+            background: #f9fafb;
+        }
+    </style>
+</head>
+<body class="bg-gray-50">
+    <div class="min-h-screen p-6">
+        <!-- Header -->
+        <div class="max-w-7xl mx-auto mb-8">
+            <div class="flex items-center justify-between mb-4">
+                <div>
+                    <h1 class="text-3xl font-bold text-gray-800 flex items-center gap-3">
+                        <i class="fas fa-chart-line text-blue-600"></i>
+                        Benchmark Data Management
+                    </h1>
+                    <p class="text-gray-600 mt-1">View, filter, edit, and manage benchmark data</p>
+                </div>
+                <div class="flex gap-3">
+                    <a href="admin-dashboard.html" class="px-4 py-2 bg-gray-600 text-white rounded-lg hover:bg-gray-700 transition flex items-center gap-2">
+                        <i class="fas fa-arrow-left"></i> Back to Admin
+                    </a>
+                    <button onclick="exportToCSV()" class="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition flex items-center gap-2">
+                        <i class="fas fa-file-export"></i> Export CSV
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Content -->
+        <div class="max-w-7xl mx-auto">
+            <!-- Filters -->
+            <div class="bg-white rounded-lg shadow-md p-6 mb-6">
+                <h2 class="text-lg font-semibold mb-4 flex items-center gap-2">
+                    <i class="fas fa-filter text-blue-600"></i> Filters
+                </h2>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Therapy Area</label>
+                        <select id="therapyAreaFilter" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                            <option value="">All Therapy Areas</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Topic</label>
+                        <select id="topicFilter" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                            <option value="">All Topics</option>
+                            <option value="Market Overview">Market Overview</option>
+                            <option value="Field Force Productivity">Field Force Productivity</option>
+                            <option value="Field Force Coverage">Field Force Coverage</option>
+                            <option value="Other Field Force KPIs">Other Field Force KPIs</option>
+                            <option value="Patient Support">Patient Support</option>
+                            <option value="Investment and ROI">Investment and ROI</option>
+                            <option value="Capability Gap">Capability Gap</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Search</label>
+                        <input type="text" id="searchFilter" placeholder="Search metrics..." class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                    </div>
+                </div>
+                <div class="mt-4 flex gap-3">
+                    <button onclick="applyFilters()" class="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition flex items-center gap-2">
+                        <i class="fas fa-search"></i> Apply Filters
+                    </button>
+                    <button onclick="clearFilters()" class="px-6 py-2 bg-gray-300 text-gray-700 rounded-lg hover:bg-gray-400 transition flex items-center gap-2">
+                        <i class="fas fa-times"></i> Clear
+                    </button>
+                </div>
+            </div>
+
+            <!-- Statistics -->
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+                <div class="bg-white rounded-lg shadow-md p-6">
+                    <div class="text-3xl font-bold text-blue-600" id="statTotal">0</div>
+                    <div class="text-gray-600 text-sm mt-1">Total Records</div>
+                </div>
+                <div class="bg-white rounded-lg shadow-md p-6">
+                    <div class="text-3xl font-bold text-green-600" id="statTherapyAreas">0</div>
+                    <div class="text-gray-600 text-sm mt-1">Therapy Areas</div>
+                </div>
+                <div class="bg-white rounded-lg shadow-md p-6">
+                    <div class="text-3xl font-bold text-purple-600" id="statTopics">0</div>
+                    <div class="text-gray-600 text-sm mt-1">Topics</div>
+                </div>
+                <div class="bg-white rounded-lg shadow-md p-6">
+                    <div class="text-3xl font-bold text-orange-600" id="statFiltered">0</div>
+                    <div class="text-gray-600 text-sm mt-1">Filtered Records</div>
+                </div>
+            </div>
+
+            <!-- Data Table -->
+            <div class="bg-white rounded-lg shadow-md p-6">
+                <h2 class="text-lg font-semibold mb-4 flex items-center gap-2">
+                    <i class="fas fa-table text-blue-600"></i> Benchmark Records
+                </h2>
+                
+                <!-- Loading State -->
+                <div id="loadingState" class="text-center py-12">
+                    <div class="loader mx-auto mb-4"></div>
+                    <p class="text-gray-600">Loading benchmark data...</p>
+                </div>
+
+                <!-- Table Container -->
+                <div id="tableContainer" style="display: none; max-height: 600px; overflow-y: auto;">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Therapy Area</th>
+                                <th>Topic</th>
+                                <th>Metric</th>
+                                <th>Data Fields</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tableBody">
+                            <!-- Populated by JavaScript -->
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Empty State -->
+                <div id="emptyState" style="display: none;" class="text-center py-12">
+                    <i class="fas fa-inbox text-gray-400 text-6xl mb-4"></i>
+                    <p class="text-gray-600 text-lg font-medium">No benchmark data found</p>
+                    <p class="text-gray-500 mt-2">Upload benchmark data from the admin dashboard</p>
+                    <a href="admin-dashboard.html" class="inline-block mt-4 px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition">
+                        Go to Admin Dashboard
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Edit Modal -->
+    <div id="editModal" class="fixed inset-0 z-50 hidden items-center justify-center" style="background: rgba(0,0,0,0.5);">
+        <div class="bg-white rounded-lg shadow-xl max-w-2xl w-full mx-4 max-h-[90vh] overflow-y-auto">
+            <div class="p-6 border-b">
+                <h2 class="text-xl font-bold flex items-center gap-2">
+                    <i class="fas fa-edit text-blue-600"></i> Edit Benchmark Record
+                </h2>
+            </div>
+            <div class="p-6">
+                <div id="editFormContent"></div>
+            </div>
+            <div class="p-6 border-t flex justify-end gap-3">
+                <button onclick="closeEditModal()" class="px-4 py-2 bg-gray-300 text-gray-700 rounded-lg hover:bg-gray-400 transition">
+                    Cancel
+                </button>
+                <button onclick="saveEdit()" class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition">
+                    <i class="fas fa-save"></i> Save Changes
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let allData = [];
+        let filteredData = [];
+        let currentEdit = null;
+
+        // Load data on page load
+        window.addEventListener('DOMContentLoaded', async () => {
+            await loadData();
+            await populateTherapyAreaFilter();
+            applyFilters();
+        });
+
+        async function loadData() {
+            try {
+                const response = await fetch('tables/benchmarks?limit=10000');
+                const result = await response.json();
+                allData = result.data || [];
+                console.log('Loaded', allData.length, 'benchmark records');
+            } catch (error) {
+                console.error('Error loading data:', error);
+                alert('Error loading benchmark data: ' + error.message);
+            }
+        }
+
+        async function populateTherapyAreaFilter() {
+            const therapyAreas = [...new Set(allData.map(r => r.therapy_area))].sort();
+            const select = document.getElementById('therapyAreaFilter');
+            therapyAreas.forEach(ta => {
+                const option = document.createElement('option');
+                option.value = ta;
+                option.textContent = ta;
+                select.appendChild(option);
+            });
+        }
+
+        function applyFilters() {
+            const therapyArea = document.getElementById('therapyAreaFilter').value;
+            const topic = document.getElementById('topicFilter').value;
+            const search = document.getElementById('searchFilter').value.toLowerCase();
+
+            filteredData = allData.filter(record => {
+                if (therapyArea && record.therapy_area !== therapyArea) return false;
+                if (topic && record.topic !== topic) return false;
+                if (search) {
+                    const searchStr = `${record.therapy_area} ${record.topic} ${record.metric}`.toLowerCase();
+                    if (!searchStr.includes(search)) return false;
+                }
+                return true;
+            });
+
+            updateStatistics();
+            renderTable();
+        }
+
+        function clearFilters() {
+            document.getElementById('therapyAreaFilter').value = '';
+            document.getElementById('topicFilter').value = '';
+            document.getElementById('searchFilter').value = '';
+            applyFilters();
+        }
+
+        function updateStatistics() {
+            const therapyAreas = new Set(allData.map(r => r.therapy_area));
+            const topics = new Set(allData.map(r => r.topic));
+            
+            document.getElementById('statTotal').textContent = allData.length;
+            document.getElementById('statTherapyAreas').textContent = therapyAreas.size;
+            document.getElementById('statTopics').textContent = topics.size;
+            document.getElementById('statFiltered').textContent = filteredData.length;
+        }
+
+        function renderTable() {
+            const loading = document.getElementById('loadingState');
+            const table = document.getElementById('tableContainer');
+            const empty = document.getElementById('emptyState');
+            const tbody = document.getElementById('tableBody');
+
+            loading.style.display = 'none';
+
+            if (filteredData.length === 0) {
+                table.style.display = 'none';
+                empty.style.display = 'block';
+                return;
+            }
+
+            empty.style.display = 'none';
+            table.style.display = 'block';
+
+            tbody.innerHTML = filteredData.map(record => {
+                let data = {};
+                try {
+                    data = JSON.parse(record.data || '{}');
+                } catch (e) {
+                    console.error('Error parsing data:', e);
+                }
+                
+                const dataFields = Object.keys(data).slice(0, 3).map(key => 
+                    `<strong>${key}:</strong> ${data[key]}`
+                ).join('<br>');
+
+                return `
+                    <tr>
+                        <td>${record.therapy_area}</td>
+                        <td><span class="px-2 py-1 bg-blue-100 text-blue-800 rounded text-sm">${record.topic}</span></td>
+                        <td><strong>${record.metric}</strong></td>
+                        <td class="text-sm text-gray-600">${dataFields}${Object.keys(data).length > 3 ? '<br>...' : ''}</td>
+                        <td>
+                            <div class="flex gap-2">
+                                <button onclick="editRecord('${record.id}')" class="px-3 py-1 bg-blue-600 text-white rounded hover:bg-blue-700 text-sm">
+                                    <i class="fas fa-edit"></i>
+                                </button>
+                                <button onclick="deleteRecord('${record.id}', '${record.therapy_area}', '${record.topic}', '${record.metric}')" class="px-3 py-1 bg-red-600 text-white rounded hover:bg-red-700 text-sm">
+                                    <i class="fas fa-trash"></i>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function editRecord(id) {
+            const record = allData.find(r => r.id === id);
+            if (!record) return;
+
+            currentEdit = record;
+            let data = {};
+            try {
+                data = JSON.parse(record.data || '{}');
+            } catch (e) {
+                console.error('Error parsing data:', e);
+            }
+
+            const formFields = Object.keys(data).map(key => `
+                <div class="mb-4">
+                    <label class="block text-sm font-medium text-gray-700 mb-2">${key}</label>
+                    <input type="text" id="field_${key}" value="${data[key]}" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                </div>
+            `).join('');
+
+            document.getElementById('editFormContent').innerHTML = `
+                <div class="mb-4">
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Therapy Area</label>
+                    <input type="text" value="${record.therapy_area}" disabled class="w-full px-3 py-2 border border-gray-300 rounded-lg bg-gray-100">
+                </div>
+                <div class="mb-4">
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Topic</label>
+                    <input type="text" value="${record.topic}" disabled class="w-full px-3 py-2 border border-gray-300 rounded-lg bg-gray-100">
+                </div>
+                <div class="mb-4">
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Metric</label>
+                    <input type="text" id="field_metric" value="${record.metric}" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                </div>
+                <hr class="my-4">
+                <h3 class="font-semibold mb-3">Data Fields</h3>
+                ${formFields}
+            `;
+
+            document.getElementById('editModal').style.display = 'flex';
+        }
+
+        function closeEditModal() {
+            document.getElementById('editModal').style.display = 'none';
+            currentEdit = null;
+        }
+
+        async function saveEdit() {
+            if (!currentEdit) return;
+
+            try {
+                // Collect updated data
+                let data = {};
+                try {
+                    data = JSON.parse(currentEdit.data || '{}');
+                } catch (e) {}
+
+                Object.keys(data).forEach(key => {
+                    const input = document.getElementById(`field_${key}`);
+                    if (input) {
+                        data[key] = input.value;
+                    }
+                });
+
+                const metricInput = document.getElementById('field_metric');
+                const updatedMetric = metricInput ? metricInput.value : currentEdit.metric;
+
+                // Update record
+                const response = await fetch(`tables/benchmarks/${currentEdit.id}`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        therapy_area: currentEdit.therapy_area,
+                        topic: currentEdit.topic,
+                        metric: updatedMetric,
+                        data: JSON.stringify(data)
+                    })
+                });
+
+                if (!response.ok) throw new Error('Update failed');
+
+                alert('✓ Record updated successfully');
+                closeEditModal();
+                await loadData();
+                applyFilters();
+
+            } catch (error) {
+                console.error('Error updating record:', error);
+                alert('Error updating record: ' + error.message);
+            }
+        }
+
+        async function deleteRecord(id, therapyArea, topic, metric) {
+            if (!confirm(`Delete this benchmark record?\n\nTherapy Area: ${therapyArea}\nTopic: ${topic}\nMetric: ${metric}\n\nThis action cannot be undone.`)) {
+                return;
+            }
+
+            try {
+                const response = await fetch(`tables/benchmarks/${id}`, {
+                    method: 'DELETE'
+                });
+
+                if (!response.ok) throw new Error('Delete failed');
+
+                alert('✓ Record deleted successfully');
+                await loadData();
+                applyFilters();
+
+            } catch (error) {
+                console.error('Error deleting record:', error);
+                alert('Error deleting record: ' + error.message);
+            }
+        }
+
+        function exportToCSV() {
+            if (filteredData.length === 0) {
+                alert('No data to export');
+                return;
+            }
+
+            // Build CSV
+            const headers = ['Therapy Area', 'Topic', 'Metric'];
+            let allFields = new Set();
+            filteredData.forEach(record => {
+                try {
+                    const data = JSON.parse(record.data || '{}');
+                    Object.keys(data).forEach(key => allFields.add(key));
+                } catch (e) {}
+            });
+            const fieldNames = Array.from(allFields);
+            
+            const csvHeaders = [...headers, ...fieldNames].join(',');
+            const csvRows = filteredData.map(record => {
+                let data = {};
+                try {
+                    data = JSON.parse(record.data || '{}');
+                } catch (e) {}
+                
+                const values = [
+                    record.therapy_area,
+                    record.topic,
+                    record.metric,
+                    ...fieldNames.map(field => data[field] || '')
+                ].map(v => `"${v}"`);
+                
+                return values.join(',');
+            });
+
+            const csv = [csvHeaders, ...csvRows].join('\n');
+
+            // Download
+            const blob = new Blob([csv], { type: 'text/csv' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `benchmarks_${new Date().toISOString().split('T')[0]}.csv`;
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+    </script>
+</body>
+</html>

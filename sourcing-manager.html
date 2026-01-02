@@ -1,0 +1,1261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sourcing Manager - Admin</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .tab-active { border-bottom: 2px solid #4f46e5; color: #4f46e5; }
+        .category-badge {
+            display: inline-flex;
+            align-items: center;
+            padding: 2px 10px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: 500;
+        }
+        .category-badge.marketing { background: #ede9fe; color: #5b21b6; }
+        .category-badge.digital { background: #e0f2fe; color: #0369a1; }
+        .category-badge.research { background: #d1fae5; color: #047857; }
+        .category-badge.hcp { background: #f3e8ff; color: #7c3aed; }
+        .category-badge.field-force { background: #fee2e2; color: #dc2626; }
+        .category-badge.events { background: #ffedd5; color: #c2410c; }
+        .category-badge.creative { background: #fce7f3; color: #be185d; }
+        .category-badge.regulatory { background: #f1f5f9; color: #475569; }
+        .upload-zone {
+            border: 2px dashed #d1d5db;
+            transition: all 0.2s;
+        }
+        .upload-zone.dragover {
+            border-color: #4f46e5;
+            background: #eef2ff;
+        }
+        textarea { resize: vertical; min-height: 80px; }
+        .bulk-action-bar {
+            transform: translateY(100%);
+            opacity: 0;
+            transition: all 0.3s ease;
+        }
+        .bulk-action-bar.visible {
+            transform: translateY(0);
+            opacity: 1;
+        }
+        .vendor-checkbox {
+            width: 18px;
+            height: 18px;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+    <!-- Header -->
+    <header class="bg-white border-b border-gray-200 sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-6 py-4">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center gap-4">
+                    <a href="admin-dashboard.html" class="text-gray-500 hover:text-gray-700">
+                        <i class="fas fa-arrow-left"></i>
+                    </a>
+                    <div>
+                        <h1 class="text-xl font-bold text-gray-900">Sourcing Manager</h1>
+                        <p class="text-sm text-gray-500">Manage service providers and RFP templates</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-3">
+                    <button onclick="refreshData()" class="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 text-sm font-medium">
+                        <i class="fas fa-sync-alt mr-2"></i>Refresh
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="max-w-7xl mx-auto px-6 py-6">
+        <!-- Stats Cards -->
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+            <div class="bg-white rounded-lg border border-gray-200 p-4">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-sm text-gray-500">Total Vendors</p>
+                        <p class="text-2xl font-bold text-gray-900" id="totalVendors">0</p>
+                    </div>
+                    <div class="w-10 h-10 bg-indigo-100 rounded-lg flex items-center justify-center">
+                        <i class="fas fa-building text-indigo-600"></i>
+                    </div>
+                </div>
+            </div>
+            <div class="bg-white rounded-lg border border-gray-200 p-4">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-sm text-gray-500">Categories</p>
+                        <p class="text-2xl font-bold text-gray-900" id="totalCategories">0</p>
+                    </div>
+                    <div class="w-10 h-10 bg-purple-100 rounded-lg flex items-center justify-center">
+                        <i class="fas fa-tags text-purple-600"></i>
+                    </div>
+                </div>
+            </div>
+            <div class="bg-white rounded-lg border border-gray-200 p-4">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-sm text-gray-500">RFP Templates</p>
+                        <p class="text-2xl font-bold text-gray-900" id="totalTemplates">0</p>
+                    </div>
+                    <div class="w-10 h-10 bg-green-100 rounded-lg flex items-center justify-center">
+                        <i class="fas fa-file-alt text-green-600"></i>
+                    </div>
+                </div>
+            </div>
+            <div class="bg-white rounded-lg border border-gray-200 p-4">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-sm text-gray-500">RFPs Sent</p>
+                        <p class="text-2xl font-bold text-gray-900" id="totalRfpsSent">0</p>
+                    </div>
+                    <div class="w-10 h-10 bg-amber-100 rounded-lg flex items-center justify-center">
+                        <i class="fas fa-paper-plane text-amber-600"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tabs -->
+        <div class="flex border-b border-gray-200 mb-6">
+            <button onclick="switchTab('vendors')" class="tab-btn tab-active px-6 py-3 text-sm font-medium" data-tab="vendors">
+                <i class="fas fa-building mr-2"></i>Vendors
+            </button>
+            <button onclick="switchTab('add-vendor')" class="tab-btn px-6 py-3 text-sm font-medium text-gray-500 hover:text-gray-700" data-tab="add-vendor">
+                <i class="fas fa-plus mr-2"></i>Add Vendor
+            </button>
+            <button onclick="switchTab('import')" class="tab-btn px-6 py-3 text-sm font-medium text-gray-500 hover:text-gray-700" data-tab="import">
+                <i class="fas fa-upload mr-2"></i>Import JSON
+            </button>
+            <button onclick="switchTab('categories')" class="tab-btn px-6 py-3 text-sm font-medium text-gray-500 hover:text-gray-700" data-tab="categories">
+                <i class="fas fa-tags mr-2"></i>Categories
+            </button>
+        </div>
+
+        <!-- Vendors List Tab -->
+        <div id="vendorsTab" class="tab-content">
+            <div class="bg-white rounded-xl border border-gray-200">
+                <!-- Filter Bar -->
+                <div class="p-4 border-b border-gray-200 flex items-center justify-between flex-wrap gap-4">
+                    <div class="flex items-center gap-4">
+                        <input type="text" id="vendorSearchInput" placeholder="Search vendors..." 
+                               class="px-4 py-2 border border-gray-300 rounded-lg text-sm w-64"
+                               oninput="filterVendors()">
+                        <select id="categoryFilter" class="px-3 py-2 border border-gray-300 rounded-lg text-sm" onchange="filterVendors()">
+                            <option value="">All Categories</option>
+                        </select>
+                    </div>
+                    <div class="flex items-center gap-4">
+                        <button onclick="toggleBulkSelectMode()" id="bulkSelectToggle" 
+                                class="px-3 py-2 border border-gray-300 rounded-lg text-sm font-medium text-gray-600 hover:bg-gray-50 flex items-center gap-2">
+                            <i class="fas fa-check-square"></i>
+                            <span>Bulk Select</span>
+                        </button>
+                        <div class="text-sm text-gray-500">
+                            <span id="vendorCount">0</span> vendors
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Vendors Table -->
+                <div class="overflow-x-auto">
+                    <table class="w-full">
+                        <thead class="bg-gray-50 text-left">
+                            <tr>
+                                <th class="px-4 py-3 text-xs font-medium text-gray-500 uppercase bulk-col hidden" style="width: 50px;">
+                                    <input type="checkbox" id="selectAllVendors" class="vendor-checkbox rounded" onchange="toggleSelectAll()">
+                                </th>
+                                <th class="px-4 py-3 text-xs font-medium text-gray-500 uppercase">Company</th>
+                                <th class="px-4 py-3 text-xs font-medium text-gray-500 uppercase">Category</th>
+                                <th class="px-4 py-3 text-xs font-medium text-gray-500 uppercase">Contact</th>
+                                <th class="px-4 py-3 text-xs font-medium text-gray-500 uppercase">Location</th>
+                                <th class="px-4 py-3 text-xs font-medium text-gray-500 uppercase">Status</th>
+                                <th class="px-4 py-3 text-xs font-medium text-gray-500 uppercase">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="vendorsTableBody" class="divide-y divide-gray-200">
+                            <!-- Populated by JavaScript -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Bulk Action Bar -->
+            <div id="bulkActionBar" class="bulk-action-bar fixed bottom-0 left-0 right-0 bg-gray-800 text-white px-6 py-4 shadow-lg z-40">
+                <div class="max-w-7xl mx-auto flex items-center justify-between">
+                    <div class="flex items-center gap-4">
+                        <span class="font-medium"><span id="selectedCount">0</span> vendors selected</span>
+                        <button onclick="selectAllFiltered()" class="text-indigo-300 hover:text-indigo-200 text-sm underline">
+                            Select all filtered
+                        </button>
+                        <button onclick="clearSelection()" class="text-gray-400 hover:text-gray-300 text-sm underline">
+                            Clear selection
+                        </button>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <button onclick="bulkToggleStatus(true)" class="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 text-sm font-medium">
+                            <i class="fas fa-check mr-2"></i>Set Active
+                        </button>
+                        <button onclick="bulkToggleStatus(false)" class="px-4 py-2 bg-gray-600 text-white rounded-lg hover:bg-gray-700 text-sm font-medium">
+                            <i class="fas fa-ban mr-2"></i>Set Inactive
+                        </button>
+                        <button onclick="bulkDeleteVendors()" class="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 text-sm font-medium">
+                            <i class="fas fa-trash mr-2"></i>Delete Selected
+                        </button>
+                        <button onclick="exitBulkSelectMode()" class="px-4 py-2 bg-gray-700 text-white rounded-lg hover:bg-gray-600 text-sm font-medium">
+                            <i class="fas fa-times mr-2"></i>Cancel
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Add Vendor Tab -->
+        <div id="add-vendorTab" class="tab-content hidden">
+            <div class="bg-white rounded-xl border border-gray-200 p-6">
+                <h2 class="text-lg font-semibold text-gray-900 mb-6">Add New Vendor</h2>
+                
+                <form id="addVendorForm" class="space-y-6">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <!-- Vendor Name -->
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Vendor Name *</label>
+                            <input type="text" name="vendor_name" required
+                                   class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-indigo-500">
+                        </div>
+
+                        <!-- Website -->
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Website</label>
+                            <input type="url" name="website" placeholder="https://example.com"
+                                   class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-indigo-500">
+                        </div>
+
+                        <!-- Email -->
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Email</label>
+                            <input type="text" name="email" placeholder="contact@example.com"
+                                   class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-indigo-500">
+                        </div>
+
+                        <!-- Phone -->
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Phone</label>
+                            <input type="text" name="phone" placeholder="+91 98765 43210, +91 11 1234 5678"
+                                   class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-indigo-500">
+                        </div>
+
+                        <!-- Display Order -->
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Display Order</label>
+                            <input type="number" name="display_order" value="10" min="1"
+                                   class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-indigo-500">
+                        </div>
+                    </div>
+
+                    <!-- Segments -->
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Segments</label>
+                        <div class="flex flex-wrap gap-2" id="addVendorSegments">
+                            <!-- Segment checkboxes populated by JS -->
+                        </div>
+                    </div>
+
+                    <div class="flex justify-end gap-3">
+                        <button type="button" onclick="clearAddVendorForm()" 
+                                class="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 text-sm font-medium">
+                            Clear
+                        </button>
+                        <button type="submit" 
+                                class="px-6 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 text-sm font-medium">
+                            <i class="fas fa-plus mr-2"></i>Add Vendor
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Import JSON Tab -->
+        <div id="importTab" class="tab-content hidden">
+            <div class="bg-white rounded-xl border border-gray-200 p-6">
+                <h2 class="text-lg font-semibold text-gray-900 mb-4">Import Vendors from JSON</h2>
+                <p class="text-sm text-gray-500 mb-6">Upload a JSON file containing vendor data. The file should be an array of vendor objects.</p>
+                
+                <!-- Upload Zone -->
+                <div id="importUploadZone" class="upload-zone rounded-lg p-8 text-center cursor-pointer mb-6"
+                     onclick="document.getElementById('importFileInput').click()">
+                    <i class="fas fa-cloud-upload-alt text-4xl text-gray-400 mb-3"></i>
+                    <p class="text-gray-600 font-medium">Click to upload or drag & drop</p>
+                    <p class="text-gray-400 text-sm mt-1">JSON file (max 10MB)</p>
+                    <input type="file" id="importFileInput" accept=".json" class="hidden" onchange="handleImportFile(event)">
+                </div>
+
+                <!-- Preview Area -->
+                <div id="importPreview" class="hidden">
+                    <div class="flex items-center justify-between mb-4">
+                        <h3 class="font-medium text-gray-900">Preview (<span id="importCount">0</span> vendors)</h3>
+                        <button onclick="clearImport()" class="text-sm text-red-600 hover:text-red-700">
+                            <i class="fas fa-times mr-1"></i>Clear
+                        </button>
+                    </div>
+                    <div class="bg-gray-50 rounded-lg p-4 max-h-64 overflow-y-auto mb-4">
+                        <pre id="importPreviewData" class="text-xs text-gray-600 font-mono"></pre>
+                    </div>
+                    <button onclick="executeImport()" class="px-6 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 text-sm font-medium">
+                        <i class="fas fa-upload mr-2"></i>Import All Vendors
+                    </button>
+                </div>
+
+                <!-- Sample Format -->
+                <div class="mt-8 p-4 bg-gray-50 rounded-lg">
+                    <h4 class="font-medium text-gray-900 mb-2">Expected JSON Format:</h4>
+                    <pre class="text-xs text-gray-600 font-mono overflow-x-auto">[
+  {
+    "Vendor_Name": "MediaMedic Communications",
+    "Website": "https://mediamedichealth.com",
+    "Email": "info@mediamedichealth.com",
+    "Phone_Number": "+91 98203 06347, +91 7259042748",
+    "Segment 1": "Marketing & Digital",
+    "Segment 2": "Events",
+    "Segment 3": "",
+    "Segment 4": ""
+  }
+]</pre>
+                    <p class="text-xs text-gray-500 mt-3"><i class="fas fa-info-circle mr-1"></i>Segments 1-4 are optional. Empty segments will be ignored.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Categories Tab -->
+        <div id="categoriesTab" class="tab-content hidden">
+            <div class="bg-white rounded-xl border border-gray-200">
+                <div class="p-4 border-b border-gray-200">
+                    <h2 class="font-semibold text-gray-900">Service Categories</h2>
+                    <p class="text-sm text-gray-500">Manage vendor service categories</p>
+                </div>
+                <div class="p-4">
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4" id="categoriesGrid">
+                        <!-- Populated by JavaScript -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Edit Vendor Modal -->
+    <div id="editVendorModal" class="fixed inset-0 bg-black/50 z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+            <div class="p-6 border-b border-gray-200 flex justify-between items-center">
+                <h2 class="text-lg font-semibold text-gray-900">Edit Vendor</h2>
+                <button onclick="closeEditModal()" class="text-gray-400 hover:text-gray-600">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <form id="editVendorForm" class="p-6 space-y-4">
+                <input type="hidden" name="id" id="editVendorId">
+                
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Vendor Name *</label>
+                        <input type="text" name="vendor_name" id="editVendorName" required
+                               class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Website</label>
+                        <input type="url" name="website" id="editWebsite"
+                               class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Email</label>
+                        <input type="text" name="email" id="editEmail"
+                               class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Phone</label>
+                        <input type="text" name="phone" id="editPhone"
+                               class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Segments</label>
+                    <div class="flex flex-wrap gap-2" id="editVendorSegments">
+                        <!-- Segment checkboxes populated by JS -->
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-4">
+                    <label class="flex items-center gap-2">
+                        <input type="checkbox" name="is_active" id="editIsActive" checked class="rounded">
+                        <span class="text-sm text-gray-700">Active</span>
+                    </label>
+                    <div class="ml-auto">
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Display Order</label>
+                        <input type="number" name="display_order" id="editDisplayOrder" value="10" min="1"
+                               class="w-20 px-3 py-2 border border-gray-300 rounded-lg text-sm">
+                    </div>
+                </div>
+
+                <div class="flex justify-end gap-3 pt-4 border-t">
+                    <button type="button" onclick="closeEditModal()" 
+                            class="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 text-sm font-medium">
+                        Cancel
+                    </button>
+                    <button type="submit" 
+                            class="px-6 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 text-sm font-medium">
+                        Save Changes
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // State
+        let vendors = [];
+        let categories = [];
+        let templates = [];
+        let rfpSubmissions = [];
+        let importData = null;
+        let bulkSelectMode = false;
+        let selectedVendorIds = new Set();
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            loadAllData();
+            setupEventListeners();
+        });
+
+        async function loadAllData() {
+            await Promise.all([
+                loadVendors(),
+                loadCategories(),
+                loadTemplates(),
+                loadRfpSubmissions()
+            ]);
+            updateStats();
+            renderVendorsTable();
+            renderCategoriesGrid();
+            populateCategoryDropdowns();
+        }
+
+        async function loadVendors() {
+            try {
+                const response = await fetch('tables/sourcing_vendors?limit=500');
+                const result = await response.json();
+                vendors = result.data || [];
+                console.log(`Loaded ${vendors.length} vendors`);
+            } catch (error) {
+                console.error('Error loading vendors:', error);
+                vendors = [];
+            }
+        }
+
+        async function loadCategories() {
+            try {
+                const response = await fetch('tables/sourcing_service_categories?limit=100&sort=display_order');
+                const result = await response.json();
+                categories = result.data || [];
+            } catch (error) {
+                console.error('Error loading categories:', error);
+                categories = [];
+            }
+        }
+
+        async function loadTemplates() {
+            try {
+                const response = await fetch('tables/sourcing_rfp_templates?limit=100');
+                const result = await response.json();
+                templates = result.data || [];
+            } catch (error) {
+                console.error('Error loading templates:', error);
+                templates = [];
+            }
+        }
+
+        async function loadRfpSubmissions() {
+            try {
+                const response = await fetch('tables/sourcing_rfp_submissions?limit=500');
+                const result = await response.json();
+                rfpSubmissions = result.data || [];
+            } catch (error) {
+                console.error('Error loading RFP submissions:', error);
+                rfpSubmissions = [];
+            }
+        }
+
+        function updateStats() {
+            document.getElementById('totalVendors').textContent = vendors.length;
+            document.getElementById('totalCategories').textContent = categories.length;
+            document.getElementById('totalTemplates').textContent = templates.length;
+            document.getElementById('totalRfpsSent').textContent = rfpSubmissions.filter(r => r.status === 'sent').length;
+        }
+
+        // Define the segment options based on your data
+        const SEGMENT_OPTIONS = [
+            'Access & PSP',
+            'Events', 
+            'HEOR & Analytics',
+            'Marketing & Digital',
+            'Medical Writing',
+            'PR',
+            'Regulatory',
+            'Staffing and CSO',
+            'Tech & SFA',
+            'Training'
+        ];
+
+        function populateCategoryDropdowns() {
+            // Populate filter dropdown with segments
+            const filterSelect = document.getElementById('categoryFilter');
+            if (filterSelect) {
+                filterSelect.innerHTML = '<option value="">All Segments</option>' + 
+                    SEGMENT_OPTIONS.map(seg => `<option value="${seg}">${seg}</option>`).join('');
+            }
+            
+            // Populate segment checkboxes for add form
+            const addSegmentsContainer = document.getElementById('addVendorSegments');
+            if (addSegmentsContainer) {
+                addSegmentsContainer.innerHTML = SEGMENT_OPTIONS.map(seg => `
+                    <label class="flex items-center gap-2 px-3 py-1.5 bg-gray-100 rounded-lg cursor-pointer hover:bg-gray-200">
+                        <input type="checkbox" name="segments" value="${seg}" class="rounded text-indigo-600">
+                        <span class="text-sm text-gray-700">${seg}</span>
+                    </label>
+                `).join('');
+            }
+        }
+
+        function renderVendorsTable() {
+            const tbody = document.getElementById('vendorsTableBody');
+            const searchTerm = document.getElementById('vendorSearchInput').value.toLowerCase();
+            const categoryFilter = document.getElementById('categoryFilter').value;
+
+            let filtered = vendors.filter(v => {
+                const matchesSearch = !searchTerm || 
+                    (v.vendor_name || '').toLowerCase().includes(searchTerm) ||
+                    (v.website || '').toLowerCase().includes(searchTerm) ||
+                    (v.email || '').toLowerCase().includes(searchTerm);
+                const vendorSegments = v.segments || [];
+                const matchesCategory = !categoryFilter || vendorSegments.includes(categoryFilter);
+                return matchesSearch && matchesCategory;
+            });
+
+            document.getElementById('vendorCount').textContent = filtered.length;
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="7" class="px-4 py-8 text-center text-gray-500">
+                            <i class="fas fa-building text-3xl mb-2 opacity-50"></i>
+                            <p>No vendors found</p>
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+
+            tbody.innerHTML = filtered.map(vendor => {
+                const segments = vendor.segments || [];
+                const segmentBadges = segments.length > 0 
+                    ? segments.map(seg => `<span class="category-badge ${getSegmentClass(seg)}">${seg}</span>`).join(' ')
+                    : '<span class="text-gray-400">-</span>';
+                    
+                return `
+                <tr class="hover:bg-gray-50 ${selectedVendorIds.has(vendor.id) ? 'bg-indigo-50' : ''}">
+                    <td class="px-4 py-3 bulk-col ${bulkSelectMode ? '' : 'hidden'}">
+                        <input type="checkbox" class="vendor-checkbox rounded" 
+                               data-vendor-id="${vendor.id}" 
+                               ${selectedVendorIds.has(vendor.id) ? 'checked' : ''}
+                               onchange="toggleVendorSelection('${vendor.id}')">
+                    </td>
+                    <td class="px-4 py-3">
+                        <div class="font-medium text-gray-900">${vendor.vendor_name || 'Unnamed'}</div>
+                        ${vendor.website ? `<a href="${vendor.website}" target="_blank" class="text-xs text-indigo-600 hover:underline">${vendor.website.replace('https://', '').replace('http://', '')}</a>` : ''}
+                    </td>
+                    <td class="px-4 py-3">
+                        <div class="flex flex-wrap gap-1">${segmentBadges}</div>
+                    </td>
+                    <td class="px-4 py-3 text-sm text-gray-600">
+                        ${vendor.email ? `<div><i class="fas fa-envelope text-gray-400 mr-1"></i>${vendor.email}</div>` : ''}
+                        ${vendor.phone ? `<div><i class="fas fa-phone text-gray-400 mr-1"></i>${vendor.phone}</div>` : ''}
+                    </td>
+                    <td class="px-4 py-3 text-sm text-gray-600">-</td>
+                    <td class="px-4 py-3">
+                        ${vendor.is_active !== false 
+                            ? '<span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-green-100 text-green-700">Active</span>'
+                            : '<span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-gray-100 text-gray-600">Inactive</span>'
+                        }
+                    </td>
+                    <td class="px-4 py-3">
+                        <div class="flex items-center gap-2">
+                            <button onclick="editVendor('${vendor.id}')" class="text-indigo-600 hover:text-indigo-800" title="Edit">
+                                <i class="fas fa-edit"></i>
+                            </button>
+                            <button onclick="deleteVendor('${vendor.id}')" class="text-red-600 hover:text-red-800" title="Delete">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </div>
+                    </td>
+                </tr>
+            `}).join('');
+
+            // Update select all checkbox state
+            updateSelectAllCheckbox();
+        }
+
+        function getSegmentClass(segment) {
+            const classMap = {
+                'Marketing & Digital': 'marketing',
+                'Marketing & Communications': 'marketing',
+                'Tech & SFA': 'digital',
+                'HEOR & Analytics': 'research',
+                'Access & PSP': 'hcp',
+                'Staffing and CSO': 'field-force',
+                'Events': 'events',
+                'Medical Writing': 'creative',
+                'Regulatory': 'regulatory',
+                'Training': 'marketing',
+                'PR': 'hcp'
+            };
+            return classMap[segment] || 'marketing';
+        }
+        
+        // Alias for backward compatibility
+        function getCategoryClass(category) {
+            return getSegmentClass(category);
+        }
+
+        function renderCategoriesGrid() {
+            const grid = document.getElementById('categoriesGrid');
+            
+            // Use SEGMENT_OPTIONS to show segment counts
+            const segmentColors = {
+                'Access & PSP': '#8b5cf6',
+                'Events': '#f59e0b',
+                'HEOR & Analytics': '#10b981',
+                'Marketing & Digital': '#6366f1',
+                'Medical Writing': '#ec4899',
+                'PR': '#06b6d4',
+                'Regulatory': '#64748b',
+                'Staffing and CSO': '#ef4444',
+                'Tech & SFA': '#0ea5e9',
+                'Training': '#f97316'
+            };
+            
+            const segmentIcons = {
+                'Access & PSP': 'fas fa-hand-holding-medical',
+                'Events': 'fas fa-calendar-alt',
+                'HEOR & Analytics': 'fas fa-chart-bar',
+                'Marketing & Digital': 'fas fa-bullhorn',
+                'Medical Writing': 'fas fa-pen-fancy',
+                'PR': 'fas fa-newspaper',
+                'Regulatory': 'fas fa-clipboard-check',
+                'Staffing and CSO': 'fas fa-users',
+                'Tech & SFA': 'fas fa-laptop-code',
+                'Training': 'fas fa-graduation-cap'
+            };
+            
+            grid.innerHTML = SEGMENT_OPTIONS.map(seg => {
+                const vendorCount = vendors.filter(v => 
+                    (v.segments || []).includes(seg)
+                ).length;
+                const color = segmentColors[seg] || '#6366f1';
+                const icon = segmentIcons[seg] || 'fas fa-folder';
+
+                return `
+                    <div class="p-4 border border-gray-200 rounded-lg hover:shadow-md transition-shadow cursor-pointer" onclick="filterBySegment('${seg}')">
+                        <div class="flex items-center gap-3 mb-2">
+                            <div class="w-10 h-10 rounded-lg flex items-center justify-center" style="background: ${color}20;">
+                                <i class="${icon}" style="color: ${color}"></i>
+                            </div>
+                            <div>
+                                <h4 class="font-medium text-gray-900">${seg}</h4>
+                                <p class="text-xs text-gray-500">${vendorCount} vendors</p>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+        
+        function filterBySegment(segment) {
+            document.getElementById('categoryFilter').value = segment;
+            filterVendors();
+            switchTab('vendors');
+        }
+
+        function filterVendors() {
+            renderVendorsTable();
+        }
+
+        // Tab switching
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab-content').forEach(tab => tab.classList.add('hidden'));
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.remove('tab-active');
+                btn.classList.add('text-gray-500');
+            });
+
+            document.getElementById(`${tabName}Tab`).classList.remove('hidden');
+            document.querySelector(`[data-tab="${tabName}"]`).classList.add('tab-active');
+            document.querySelector(`[data-tab="${tabName}"]`).classList.remove('text-gray-500');
+        }
+
+        // Setup event listeners
+        function setupEventListeners() {
+            // Add vendor form
+            document.getElementById('addVendorForm').addEventListener('submit', async (e) => {
+                e.preventDefault();
+                await addVendor(new FormData(e.target));
+            });
+
+            // Edit vendor form
+            document.getElementById('editVendorForm').addEventListener('submit', async (e) => {
+                e.preventDefault();
+                await saveVendorEdit(new FormData(e.target));
+            });
+
+            // Import drag and drop
+            const uploadZone = document.getElementById('importUploadZone');
+            uploadZone.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                uploadZone.classList.add('dragover');
+            });
+            uploadZone.addEventListener('dragleave', () => {
+                uploadZone.classList.remove('dragover');
+            });
+            uploadZone.addEventListener('drop', (e) => {
+                e.preventDefault();
+                uploadZone.classList.remove('dragover');
+                const file = e.dataTransfer.files[0];
+                if (file) processImportFile(file);
+            });
+        }
+
+        // Add vendor
+        async function addVendor(formData) {
+            // Get selected segments
+            const selectedSegments = Array.from(document.querySelectorAll('#addVendorSegments input[type="checkbox"]:checked'))
+                .map(cb => cb.value);
+            
+            const data = {
+                vendor_name: formData.get('vendor_name'),
+                website: formData.get('website') || null,
+                email: formData.get('email') || null,
+                phone: formData.get('phone') || null,
+                segments: selectedSegments,
+                is_active: true,
+                display_order: parseInt(formData.get('display_order')) || 10
+            };
+
+            try {
+                const response = await fetch('tables/sourcing_vendors', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+
+                if (response.ok) {
+                    alert('Vendor added successfully!');
+                    document.getElementById('addVendorForm').reset();
+                    // Uncheck all segment checkboxes
+                    document.querySelectorAll('#addVendorSegments input[type="checkbox"]').forEach(cb => cb.checked = false);
+                    await loadVendors();
+                    renderVendorsTable();
+                    updateStats();
+                    switchTab('vendors');
+                } else {
+                    throw new Error('Failed to add vendor');
+                }
+            } catch (error) {
+                console.error('Error adding vendor:', error);
+                alert('Error adding vendor. Please try again.');
+            }
+        }
+
+        // Edit vendor
+        function editVendor(vendorId) {
+            const vendor = vendors.find(v => v.id === vendorId);
+            if (!vendor) return;
+
+            document.getElementById('editVendorId').value = vendor.id;
+            document.getElementById('editVendorName').value = vendor.vendor_name || '';
+            document.getElementById('editWebsite').value = vendor.website || '';
+            document.getElementById('editEmail').value = vendor.email || '';
+            document.getElementById('editPhone').value = vendor.phone || '';
+            document.getElementById('editIsActive').checked = vendor.is_active !== false;
+            document.getElementById('editDisplayOrder').value = vendor.display_order || 10;
+            
+            // Populate segment checkboxes
+            const vendorSegments = vendor.segments || [];
+            const editSegmentsContainer = document.getElementById('editVendorSegments');
+            editSegmentsContainer.innerHTML = SEGMENT_OPTIONS.map(seg => `
+                <label class="flex items-center gap-2 px-3 py-1.5 bg-gray-100 rounded-lg cursor-pointer hover:bg-gray-200">
+                    <input type="checkbox" name="edit_segments" value="${seg}" 
+                           ${vendorSegments.includes(seg) ? 'checked' : ''}
+                           class="rounded text-indigo-600">
+                    <span class="text-sm text-gray-700">${seg}</span>
+                </label>
+            `).join('');
+
+            document.getElementById('editVendorModal').classList.remove('hidden');
+        }
+
+        function closeEditModal() {
+            document.getElementById('editVendorModal').classList.add('hidden');
+        }
+
+        async function saveVendorEdit(formData) {
+            const vendorId = formData.get('id');
+            
+            // Get selected segments from edit modal
+            const selectedSegments = Array.from(document.querySelectorAll('#editVendorSegments input[type="checkbox"]:checked'))
+                .map(cb => cb.value);
+            
+            const data = {
+                vendor_name: formData.get('vendor_name'),
+                website: formData.get('website') || null,
+                email: formData.get('email') || null,
+                phone: formData.get('phone') || null,
+                segments: selectedSegments,
+                is_active: document.getElementById('editIsActive').checked,
+                display_order: parseInt(formData.get('display_order')) || 10
+            };
+
+            try {
+                const response = await fetch(`tables/sourcing_vendors/${vendorId}`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+
+                if (response.ok) {
+                    alert('Vendor updated successfully!');
+                    closeEditModal();
+                    await loadVendors();
+                    renderVendorsTable();
+                } else {
+                    throw new Error('Failed to update vendor');
+                }
+            } catch (error) {
+                console.error('Error updating vendor:', error);
+                alert('Error updating vendor. Please try again.');
+            }
+        }
+
+        // Delete vendor
+        async function deleteVendor(vendorId) {
+            const vendor = vendors.find(v => v.id === vendorId);
+            if (!confirm(`Are you sure you want to delete "${vendor?.vendor_name}"?`)) return;
+
+            try {
+                const response = await fetch(`tables/sourcing_vendors/${vendorId}`, {
+                    method: 'DELETE'
+                });
+
+                if (response.ok) {
+                    alert('Vendor deleted successfully!');
+                    await loadVendors();
+                    renderVendorsTable();
+                    updateStats();
+                } else {
+                    throw new Error('Failed to delete vendor');
+                }
+            } catch (error) {
+                console.error('Error deleting vendor:', error);
+                alert('Error deleting vendor. Please try again.');
+            }
+        }
+
+        // Import functionality
+        function handleImportFile(event) {
+            const file = event.target.files[0];
+            if (file) processImportFile(file);
+        }
+
+        function processImportFile(file) {
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                try {
+                    importData = JSON.parse(e.target.result);
+                    if (!Array.isArray(importData)) {
+                        importData = [importData];
+                    }
+                    document.getElementById('importCount').textContent = importData.length;
+                    document.getElementById('importPreviewData').textContent = JSON.stringify(importData.slice(0, 3), null, 2);
+                    document.getElementById('importPreview').classList.remove('hidden');
+                } catch (error) {
+                    alert('Invalid JSON file');
+                    importData = null;
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        function clearImport() {
+            importData = null;
+            document.getElementById('importPreview').classList.add('hidden');
+            document.getElementById('importFileInput').value = '';
+        }
+
+        async function executeImport() {
+            if (!importData || importData.length === 0) {
+                alert('No data to import');
+                return;
+            }
+
+            let success = 0;
+            let failed = 0;
+            const total = importData.length;
+            
+            // Show progress modal
+            const progressModal = showProgressModal('Importing vendors...', total);
+
+            for (const vendor of importData) {
+                try {
+                    // Support both formats: user's format (Vendor_Name) and standard format (vendor_name)
+                    const vendorName = vendor.Vendor_Name || vendor.vendor_name || vendor.company_name;
+                    if (!vendorName) {
+                        failed++;
+                        continue;
+                    }
+                    
+                    // Collect segments from Segment 1-4 fields or segments array
+                    const segments = [];
+                    if (vendor.segments && Array.isArray(vendor.segments)) {
+                        segments.push(...vendor.segments);
+                    } else {
+                        // Parse from Segment 1, Segment 2, etc.
+                        ['Segment 1', 'Segment 2', 'Segment 3', 'Segment 4'].forEach(key => {
+                            if (vendor[key] && vendor[key].trim()) {
+                                segments.push(vendor[key].trim());
+                            }
+                        });
+                    }
+
+                    const data = {
+                        vendor_name: vendorName,
+                        website: vendor.Website || vendor.website || null,
+                        email: vendor.Email || vendor.email || null,
+                        phone: vendor.Phone_Number || vendor.phone || vendor.phone_1 || null,
+                        segments: segments,
+                        is_active: true,
+                        display_order: vendor.display_order || 10
+                    };
+
+                    const response = await fetch('tables/sourcing_vendors', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(data)
+                    });
+
+                    if (response.ok) {
+                        success++;
+                    } else {
+                        failed++;
+                    }
+                } catch (error) {
+                    console.error('Error importing vendor:', error);
+                    failed++;
+                }
+                
+                updateProgressModal(progressModal, success + failed, total);
+            }
+            
+            closeProgressModal(progressModal);
+
+            alert(`Import complete!\nSuccessful: ${success}\nFailed: ${failed}`);
+            clearImport();
+            await loadVendors();
+            renderVendorsTable();
+            renderCategoriesGrid();
+            updateStats();
+        }
+
+        function clearAddVendorForm() {
+            document.getElementById('addVendorForm').reset();
+        }
+
+        function refreshData() {
+            loadAllData();
+        }
+
+        // ========== BULK SELECT FUNCTIONALITY ==========
+        
+        function toggleBulkSelectMode() {
+            bulkSelectMode = !bulkSelectMode;
+            
+            const toggleBtn = document.getElementById('bulkSelectToggle');
+            const bulkCols = document.querySelectorAll('.bulk-col');
+            const actionBar = document.getElementById('bulkActionBar');
+            
+            if (bulkSelectMode) {
+                toggleBtn.classList.add('bg-indigo-100', 'text-indigo-700', 'border-indigo-300');
+                toggleBtn.innerHTML = '<i class="fas fa-check-square"></i><span>Exit Bulk Mode</span>';
+                bulkCols.forEach(col => col.classList.remove('hidden'));
+            } else {
+                toggleBtn.classList.remove('bg-indigo-100', 'text-indigo-700', 'border-indigo-300');
+                toggleBtn.innerHTML = '<i class="fas fa-check-square"></i><span>Bulk Select</span>';
+                bulkCols.forEach(col => col.classList.add('hidden'));
+                selectedVendorIds.clear();
+                actionBar.classList.remove('visible');
+            }
+            
+            renderVendorsTable();
+        }
+
+        function exitBulkSelectMode() {
+            bulkSelectMode = false;
+            selectedVendorIds.clear();
+            
+            const toggleBtn = document.getElementById('bulkSelectToggle');
+            const bulkCols = document.querySelectorAll('.bulk-col');
+            const actionBar = document.getElementById('bulkActionBar');
+            
+            toggleBtn.classList.remove('bg-indigo-100', 'text-indigo-700', 'border-indigo-300');
+            toggleBtn.innerHTML = '<i class="fas fa-check-square"></i><span>Bulk Select</span>';
+            bulkCols.forEach(col => col.classList.add('hidden'));
+            actionBar.classList.remove('visible');
+            
+            renderVendorsTable();
+        }
+
+        function toggleVendorSelection(vendorId) {
+            if (selectedVendorIds.has(vendorId)) {
+                selectedVendorIds.delete(vendorId);
+            } else {
+                selectedVendorIds.add(vendorId);
+            }
+            
+            updateBulkActionBar();
+            updateSelectAllCheckbox();
+            
+            // Update row highlight
+            const row = document.querySelector(`[data-vendor-id="${vendorId}"]`)?.closest('tr');
+            if (row) {
+                if (selectedVendorIds.has(vendorId)) {
+                    row.classList.add('bg-indigo-50');
+                } else {
+                    row.classList.remove('bg-indigo-50');
+                }
+            }
+        }
+
+        function toggleSelectAll() {
+            const selectAllCheckbox = document.getElementById('selectAllVendors');
+            const filteredVendorIds = getFilteredVendorIds();
+            
+            if (selectAllCheckbox.checked) {
+                filteredVendorIds.forEach(id => selectedVendorIds.add(id));
+            } else {
+                filteredVendorIds.forEach(id => selectedVendorIds.delete(id));
+            }
+            
+            updateBulkActionBar();
+            renderVendorsTable();
+        }
+
+        function selectAllFiltered() {
+            const filteredVendorIds = getFilteredVendorIds();
+            filteredVendorIds.forEach(id => selectedVendorIds.add(id));
+            updateBulkActionBar();
+            renderVendorsTable();
+        }
+
+        function clearSelection() {
+            selectedVendorIds.clear();
+            updateBulkActionBar();
+            renderVendorsTable();
+        }
+
+        function getFilteredVendorIds() {
+            const searchTerm = document.getElementById('vendorSearchInput').value.toLowerCase();
+            const categoryFilter = document.getElementById('categoryFilter').value;
+
+            return vendors.filter(v => {
+                const matchesSearch = !searchTerm || 
+                    (v.vendor_name || '').toLowerCase().includes(searchTerm) ||
+                    (v.website || '').toLowerCase().includes(searchTerm) ||
+                    (v.email || '').toLowerCase().includes(searchTerm);
+                const vendorSegments = v.segments || [];
+                const matchesCategory = !categoryFilter || vendorSegments.includes(categoryFilter);
+                return matchesSearch && matchesCategory;
+            }).map(v => v.id);
+        }
+
+        function updateSelectAllCheckbox() {
+            const selectAllCheckbox = document.getElementById('selectAllVendors');
+            const filteredVendorIds = getFilteredVendorIds();
+            
+            if (filteredVendorIds.length === 0) {
+                selectAllCheckbox.checked = false;
+                selectAllCheckbox.indeterminate = false;
+            } else {
+                const selectedFilteredCount = filteredVendorIds.filter(id => selectedVendorIds.has(id)).length;
+                
+                if (selectedFilteredCount === 0) {
+                    selectAllCheckbox.checked = false;
+                    selectAllCheckbox.indeterminate = false;
+                } else if (selectedFilteredCount === filteredVendorIds.length) {
+                    selectAllCheckbox.checked = true;
+                    selectAllCheckbox.indeterminate = false;
+                } else {
+                    selectAllCheckbox.checked = false;
+                    selectAllCheckbox.indeterminate = true;
+                }
+            }
+        }
+
+        function updateBulkActionBar() {
+            const actionBar = document.getElementById('bulkActionBar');
+            const selectedCountEl = document.getElementById('selectedCount');
+            
+            selectedCountEl.textContent = selectedVendorIds.size;
+            
+            if (selectedVendorIds.size > 0 && bulkSelectMode) {
+                actionBar.classList.add('visible');
+            } else {
+                actionBar.classList.remove('visible');
+            }
+        }
+
+        async function bulkDeleteVendors() {
+            const count = selectedVendorIds.size;
+            if (count === 0) return;
+            
+            const confirmMsg = count === 1 
+                ? 'Are you sure you want to delete this vendor?' 
+                : `Are you sure you want to delete ${count} vendors? This action cannot be undone.`;
+            
+            if (!confirm(confirmMsg)) return;
+            
+            // Double confirmation for large deletions
+            if (count > 10) {
+                if (!confirm(`You are about to delete ${count} vendors. Type "DELETE" in the next prompt to confirm.`)) return;
+                const confirmText = prompt('Type DELETE to confirm bulk deletion:');
+                if (confirmText !== 'DELETE') {
+                    alert('Deletion cancelled.');
+                    return;
+                }
+            }
+            
+            let success = 0;
+            let failed = 0;
+            const total = count;
+            
+            // Show progress indicator
+            const progressModal = showProgressModal('Deleting vendors...', total);
+            
+            for (const vendorId of selectedVendorIds) {
+                try {
+                    const response = await fetch(`tables/sourcing_vendors/${vendorId}`, {
+                        method: 'DELETE'
+                    });
+                    
+                    if (response.ok) {
+                        success++;
+                    } else {
+                        failed++;
+                    }
+                } catch (error) {
+                    console.error('Error deleting vendor:', error);
+                    failed++;
+                }
+                
+                updateProgressModal(progressModal, success + failed, total);
+            }
+            
+            closeProgressModal(progressModal);
+            
+            alert(`Bulk delete complete!\nDeleted: ${success}\nFailed: ${failed}`);
+            
+            selectedVendorIds.clear();
+            await loadVendors();
+            renderVendorsTable();
+            updateStats();
+            updateBulkActionBar();
+        }
+
+        async function bulkToggleStatus(setActive) {
+            const count = selectedVendorIds.size;
+            if (count === 0) return;
+            
+            const statusText = setActive ? 'active' : 'inactive';
+            if (!confirm(`Set ${count} vendor(s) as ${statusText}?`)) return;
+            
+            let success = 0;
+            let failed = 0;
+            
+            for (const vendorId of selectedVendorIds) {
+                try {
+                    const response = await fetch(`tables/sourcing_vendors/${vendorId}`, {
+                        method: 'PATCH',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ is_active: setActive })
+                    });
+                    
+                    if (response.ok) {
+                        success++;
+                    } else {
+                        failed++;
+                    }
+                } catch (error) {
+                    console.error('Error updating vendor:', error);
+                    failed++;
+                }
+            }
+            
+            alert(`Status update complete!\nUpdated: ${success}\nFailed: ${failed}`);
+            
+            await loadVendors();
+            renderVendorsTable();
+        }
+
+        // Progress Modal
+        function showProgressModal(title, total) {
+            const modal = document.createElement('div');
+            modal.id = 'progressModal';
+            modal.className = 'fixed inset-0 bg-black/50 z-50 flex items-center justify-center';
+            modal.innerHTML = `
+                <div class="bg-white rounded-xl p-6 w-96 text-center">
+                    <div class="mb-4">
+                        <i class="fas fa-spinner fa-spin text-4xl text-indigo-600"></i>
+                    </div>
+                    <h3 class="font-semibold text-gray-900 mb-2">${title}</h3>
+                    <div class="w-full bg-gray-200 rounded-full h-2 mb-2">
+                        <div id="progressBar" class="bg-indigo-600 h-2 rounded-full transition-all" style="width: 0%"></div>
+                    </div>
+                    <p class="text-sm text-gray-500"><span id="progressCurrent">0</span> / ${total}</p>
+                </div>
+            `;
+            document.body.appendChild(modal);
+            return modal;
+        }
+
+        function updateProgressModal(modal, current, total) {
+            const progressBar = modal.querySelector('#progressBar');
+            const progressCurrent = modal.querySelector('#progressCurrent');
+            const percent = Math.round((current / total) * 100);
+            progressBar.style.width = `${percent}%`;
+            progressCurrent.textContent = current;
+        }
+
+        function closeProgressModal(modal) {
+            if (modal && modal.parentNode) {
+                modal.parentNode.removeChild(modal);
+            }
+        }
+    </script>
+</body>
+</html>
